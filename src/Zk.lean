@@ -20,6 +20,7 @@ import Zk.Game
 import Zk.Game.Advantage
 import Zk.Generic
 import Zk.Generic.Extract
+import Zk.Generic.Forger
 import Zk.Generic.Sound
 import Zk.Generic.Weights
 import Zk.Grind

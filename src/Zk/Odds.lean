@@ -76,3 +76,18 @@ theorem
     chance event ≤ chance other
   :=
     div_le_div_of_nonneg_right (by exact_mod_cast counted) (Nat.cast_nonneg _)
+
+open scoped Classical in
+/-- An event implied by another has at least its chance. -/
+theorem
+  chance_le_of_imp
+    {Outcome : Type}
+    [Fintype Outcome]
+    {event   : Outcome → Prop}
+    {other   : Outcome → Prop}
+    (implies : ∀ outcome, event outcome → other outcome)
+  :
+    chance event ≤ chance other
+  :=
+    chance_mono (Finset.card_le_card fun outcome member =>
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, implies outcome (Finset.mem_filter.mp member).2⟩)
