@@ -1,3 +1,4 @@
+import Zk.Encode.Degree
 import Zk.Generic.Sound
 import Zk.Grind
 
@@ -6,7 +7,7 @@ variable
   {gates   : ℕ}
   {wires   : ℕ}
   {N       : ℕ}
-  {d       : ℕ}
+  {cap     : ℕ}
   [Field F]
   {points  : Fin gates → F}
   {circuit : Circuit F gates wires}
@@ -23,7 +24,7 @@ def
   :=
     proof.Accepted points circuit point ∧ ¬ circuit.Satisfied (proof.witness circuit)
 
-/-- An algebraic Peggy with `N` hash queries: each query's proof is chosen from the other answers. -/
+/-- An algebraic Peggy with `N` hash queries, each proof chosen from the other answers and committed under `cap`. -/
 structure
   Forger
     (F       : Type)
@@ -31,16 +32,16 @@ structure
     (points  : Fin gates → F)
     (circuit : Circuit F gates wires)
     (N       : ℕ)
-    (d       : ℕ)
+    (cap     : ℕ)
   where
     proof   : (index : Fin N) → ({other // other ≠ index} → F) → Generic F wires
     hidden  : ∀ index rest, (proof index rest).bundled.Private circuit
-    bounded : ∀ index rest, ((proof index rest).flaw points).natDegree ≤ d
+    capped  : ∀ index rest label, ((proof index rest).locked label).natDegree ≤ cap
 
 /-- Some query's proof forges at that query's answer. -/
 def
   Forger.Forged
-    (forger : Forger F points circuit N d)
+    (forger : Forger F points circuit N cap)
     (table  : Fin N → F)
   :
     Prop
@@ -51,9 +52,9 @@ open Classical in
 /-- Each query's flaw, or a nonzero constant once the flaw vanishes. -/
 noncomputable def
   Forger.grind
-    (forger : Forger F points circuit N d)
+    (forger : Forger F points circuit N cap)
   :
-    Grind F N d
+    Grind F N (2 * cap + gates)
   where
     attempt := fun index rest =>
       if (forger.proof index rest).flaw points = 0 then 1 else (forger.proof index rest).flaw points
@@ -64,12 +65,12 @@ noncomputable def
     bounded := fun index rest => by
       split_ifs
       · simp
-      · exact forger.bounded index rest
+      · exact defect_degree (forger.capped index rest) (vanishing_degree points).le
 
 /-- A forged table is a lucky one: the forging query's answer is a root of its flaw. -/
 theorem
   Forger.lucky
-    {forger   : Forger F points circuit N d}
+    {forger   : Forger F points circuit N cap}
     {table    : Fin N → F}
     (distinct : Function.Injective points)
     (wide     : ∃ scale : F, scale ≠ 0 ∧ scale ≠ 1)
@@ -84,14 +85,14 @@ theorem
     simp only [Forger.grind, Polynomial.ne_zero_of_mem_roots root, ↓reduceIte]
     exact Polynomial.isRoot_of_mem_roots root
 
-/-- Soundness under Fiat–Shamir: an algebraic Peggy forges with chance at most `N d / |F|` over the hash. -/
+/-- Soundness under Fiat–Shamir: Peggy forges with chance at most `N (2 cap + gates) / |F|` over the hash. -/
 theorem
   Forger.rare
     [Fintype F]
     (distinct : Function.Injective points)
     (wide     : ∃ scale : F, scale ≠ 0 ∧ scale ≠ 1)
-    (forger   : Forger F points circuit N d)
+    (forger   : Forger F points circuit N cap)
   :
-    chance forger.Forged ≤ (N * d : ℕ) / Fintype.card F
+    chance forger.Forged ≤ (N * (2 * cap + gates) : ℕ) / Fintype.card F
   :=
     (chance_le_of_imp fun _ => Forger.lucky distinct wide).trans forger.grind.rare
