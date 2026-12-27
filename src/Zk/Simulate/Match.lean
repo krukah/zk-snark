@@ -24,7 +24,6 @@ variable
   {secret  : Fin wires → F}
   {base    : G}
   {outside : (vanishing points).eval hidden ≠ 0}
-  {avoids  : Avoids hidden points sample circuit}
 
 /-- At a point off the gates, the encoded values are the view's, completed with the quotient. -/
 theorem
@@ -59,10 +58,10 @@ theorem
     (label    : Label)
   :
     (encode points circuit secret (fun label => linear (masks label)) label).eval hidden =
-      completed ((vanishing points).eval hidden) (view (base := base) secret outside avoids masks).1 label
+      completed ((vanishing points).eval hidden) (view (base := base) sample circuit secret outside masks).1 label
   :=
     encoded_completed masks distinct correct outside
-      (fun label plain => (view_hidden (outside := outside) (avoids := avoids) masks label plain).symm) label
+      (fun label plain => (view_hidden (outside := outside) masks label plain).symm) label
 
 /-- At the sampled point, the encoded values are the second half of the view, completed. -/
 theorem
@@ -70,15 +69,17 @@ theorem
     (masks    : Four (F × F))
     (distinct : Function.Injective points)
     (correct  : circuit.Satisfied secret)
+    (clear    : Clear hidden points
+      (pointOf base hidden points sample circuit (view (base := base) sample circuit secret outside masks).1))
     (label    : Label)
   :
-    let opened := (view (base := base) secret outside avoids masks).1
+    let opened := (view (base := base) sample circuit secret outside masks).1
     let point := sample circuit fun label => completed ((vanishing points).eval hidden) opened label • base
     (encode points circuit secret (fun label => linear (masks label)) label).eval point =
-      completed ((vanishing points).eval point) (view (base := base) secret outside avoids masks).2 label
+      completed ((vanishing points).eval point) (view (base := base) sample circuit secret outside masks).2 label
   :=
-    encoded_completed masks distinct correct (avoids _).2
-      (fun label plain => (view_sampled (outside := outside) (avoids := avoids) masks label plain).symm) label
+    encoded_completed masks distinct correct clear.2
+      (fun label plain => (view_sampled (outside := outside) masks label plain clear).symm) label
 
 /-- Honest commitments seal the first half of the view, completed. -/
 theorem
@@ -88,9 +89,26 @@ theorem
     (distinct : Function.Injective points)
     (correct  : circuit.Satisfied secret)
   :
-    let opened := (view (base := setup.sealed 0) secret outside avoids masks).1
+    let opened := (view (base := setup.sealed 0) sample circuit secret outside masks).1
     (encode points circuit secret fun label => linear (masks label)).map setup.commit =
       fun label => completed ((vanishing points).eval hidden) opened label • setup.sealed 0
   :=
     funext fun label =>
       (commit_eq trusted _).trans (congrArg (· • setup.sealed 0) (hidden_completed masks distinct correct label))
+
+/-- A clear point for the real commits is a clear point for the view's. -/
+theorem
+  clear_view
+    (trusted  : setup.Trusted hidden)
+    (masks    : Four (F × F))
+    (distinct : Function.Injective points)
+    (correct  : circuit.Satisfied secret)
+    (clear    : Clear hidden points
+      (sample circuit ((encode points circuit secret fun label => linear (masks label)).map setup.commit)))
+  :
+    let opened := (view (base := setup.sealed 0) sample circuit secret outside masks).1
+    Clear hidden points
+      (sample circuit fun label => completed ((vanishing points).eval hidden) opened label • setup.sealed 0)
+  :=
+    by
+    rwa [commits_completed (outside := outside) trusted masks distinct correct] at clear

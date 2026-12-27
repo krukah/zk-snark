@@ -1,3 +1,4 @@
+import Zk.Simulate.Count
 import Zk.Simulate.Zero
 
 variable
@@ -17,63 +18,56 @@ variable
   {setup   : Setup F G H Target}
   {hidden  : F}
   {points  : Fin gates → F}
-  {sample  : Circuit F gates wires → Four G → F}
   {circuit : Circuit F gates wires}
+  {blocks  : Circuit F gates wires → Blocks G H wires}
+  {weight  : Four F}
+
+/-- Fiat–Shamir as a random oracle: the sampled point is one table's answer to the commits. -/
+def
+  oracle
+    (table : Four G → F)
+  :
+    Circuit F gates wires → Four G → F
+  :=
+    fun _ commits => table commits
+
+/-- The real proof for one hash table, one secret and one choice of masks. -/
+noncomputable def
+  realProof
+    (setup   : Setup F G H Target)
+    (points  : Fin gates → F)
+    (blocks  : Circuit F gates wires → Blocks G H wires)
+    (circuit : Circuit F gates wires)
+    (secret  : Fin wires → F)
+    (table   : Four G → F)
+    (masks   : Four (F × F))
+  :
+    Proof F G G G
+  :=
+    prove (snark setup points (oracle table) (bundleFrom blocks)) circuit secret fun label => linear (masks label)
 
 open scoped Classical in
-/-- Under uniform masks, a proof lands in any set exactly as often as the simulator's output does. -/
+/-- For one table, the real proofs and the simulated ones differ only where the table hits a blocked point. -/
 theorem
-  simulates
-    {blocks    : Circuit F gates wires → Blocks G H wires}
-    {weight    : Four F}
-    {secret    : Fin wires → F}
+  table_close
     [Fintype F]
+    {secret    : Fin wires → F}
     (outside   : (vanishing points).eval hidden ≠ 0)
-    (avoids    : Avoids hidden points sample circuit)
     (trusted   : setup.Trusted hidden)
     (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
     (distinct  : Function.Injective points)
     (correct   : circuit.Satisfied secret)
     (event     : Proof F G G G → Prop)
+    (table     : Four G → F)
   :
-    let toolkit := snark setup points sample (bundleFrom blocks)
     let share := (blocks circuit).opened circuit
-    (Finset.univ.filter fun masks : Four (F × F) =>
-        event (prove toolkit circuit secret fun label => linear (masks label))).card
-      = (Finset.univ.filter fun view =>
-        event (simulate (setup.sealed 0) hidden weight points sample circuit share view)).card
+    let commitsOf := fun masks : Four (F × F) =>
+      (encode points circuit secret fun label => linear (masks label)).map setup.commit
+    let real := (Finset.univ.filter fun masks => event (realProof setup points blocks circuit secret table masks)).card
+    let fake := (Finset.univ.filter fun view =>
+      event (simulate (setup.sealed 0) hidden weight points (oracle table) circuit share view)).card
+    let bad := (Finset.univ.filter fun masks => ¬ Clear hidden points (table (commitsOf masks))).card
+    real ≤ fake + bad ∧ fake ≤ real + bad
   :=
-    Finset.card_equiv (view (base := setup.sealed 0) secret outside avoids) fun masks => by
-      simp only [
-        Finset.mem_filter,
-        Finset.mem_univ,
-        true_and,
-        simulated (outside := outside) (avoids := avoids) trusted published distinct correct masks
-      ]
-
-open scoped Classical in
-/-- Zero-knowledge: under uniform masks, the proofs of any two secrets are distributed alike. -/
-theorem
-  zero_knowledge
-    {blocks    : Circuit F gates wires → Blocks G H wires}
-    {weight    : Four F}
-    {first     : Fin wires → F}
-    {second    : Fin wires → F}
-    [Fintype F]
-    (outside   : (vanishing points).eval hidden ≠ 0)
-    (avoids    : Avoids hidden points sample circuit)
-    (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
-    (distinct  : Function.Injective points)
-    (satisfies : circuit.Satisfied first)
-    (satisfied : circuit.Satisfied second)
-    (event     : Proof F G G G → Prop)
-  :
-    let toolkit := snark setup points sample (bundleFrom blocks)
-    (Finset.univ.filter fun masks : Four (F × F) =>
-        event (prove toolkit circuit first fun label => linear (masks label))).card
-      = (Finset.univ.filter fun masks : Four (F × F) =>
-        event (prove toolkit circuit second fun label => linear (masks label))).card
-  :=
-    (simulates outside avoids trusted published distinct satisfies event).trans
-      (simulates outside avoids trusted published distinct satisfied event).symm
+    shifted_card (view (base := setup.sealed 0) (oracle table) circuit secret outside) _ _ _
+      (fun masks clear => simulated trusted published distinct correct masks clear) event

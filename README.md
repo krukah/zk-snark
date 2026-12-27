@@ -20,7 +20,7 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 | `Zk.Encode` | the concrete encoder: Lagrange columns plus random multiples of the vanishing polynomial |
 | `Zk.Encode.Identity` | the concrete encoder obeys `Encodes` |
 | `Zk.Encode.Hide` | a mask can move any revealed value to any target |
-| `Zk.Kzg` | KZG, and the proof that honest reveals pass |
+| `Zk.Kzg` | KZG over an asymmetric pairing, and the proof that honest reveals pass |
 | `Zk.Forge` | a leaked hidden point opens any commit to any value |
 | `Zk.Reduce` | two reveals of different values give the sealed inverse of `hidden - point` |
 | `Zk.Snark` | the concrete tools, and their completeness |
@@ -40,21 +40,36 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 | `Zk.Simulate.Reveal` | an honest reveal's value, and the quotient's value off the gates |
 | `Zk.Simulate.Match` | the encoded values are the view, completed with the quotient |
 | `Zk.Simulate.Zero` | the real proof is the simulator's output on the view |
-| `Zk.Simulate.Hidden` | zero-knowledge: proofs of any two secrets are distributed alike |
+| `Zk.Simulate.Oracle` | the points a sampled point must miss, and how many tables land on them |
+| `Zk.Simulate.Count` | counting over tables and masks: two maps that agree off a bad set |
+| `Zk.Simulate.Hidden` | Fiat–Shamir as a random table, and the per-table gap between real and simulated proofs |
+| `Zk.Simulate.Statistical` | zero-knowledge over a random oracle, with no assumption on the hash |
 | `Zk.Algebraic` | an algebraic Peggy's bundle, as coefficients on the published blocks |
 | `Zk.Algebraic.Knowledge` | the extractor reads the secret off those coefficients |
 | `Zk.Algebraic.Public` | with Victor's public share folded in, the extracted secret satisfies the whole circuit |
+| `Zk.Generic` | an algebraic Peggy: every element she sends is any mix of the first group's published elements |
+| `Zk.Generic.Weights` | elements at one weight, and the cancellation that rules out a quadratic term |
+| `Zk.Generic.Extract` | each of Victor's checks, read at chosen weights |
+| `Zk.Generic.Sound` | knowledge soundness: the extractor's secret satisfies the circuit, or the sampled point is a root |
 
 ## What is proved, and what is assumed
 
-- **Completeness** holds for the whole concrete SNARK, bundle included (`snark_complete'`). It assumes a trusted setup and published blocks built from the same hidden point and weights.
-- **Soundness** (`extract`) assumes the ideal laws `Binding` and `Linking`. KZG never meets `Binding` literally (`not_binding`).
-- **Binding as a game.** `reduce` turns any break of binding into $(s - \tau)^{-1} \bullet g$. `advantage` counts it: over a uniform hidden point, the solver of strong Diffie–Hellman wins at least as often as the breaker. That the solver rarely wins is the assumption.
-- **Probability of a lucky point.** `grinding` bounds the tables of Fiat–Shamir answers where any of `N` attempts lands on a root: at most `N * d / |F|` of them. The hash is modelled as a uniformly random table.
-- **Degree cap.** `commitUpTo` reads only `cap + 1` sealed powers, `encode_degree` shows the honest polynomials fit under `gates + 2`, and `quotient_degree` shows each reveal's quotient fits under its polynomial's degree.
-- **Zero-knowledge** (`zero_knowledge`). With linear masks drawn uniformly, a proof lands in any set of proofs equally often for any two satisfying secrets. The proof builds a simulator from the trapdoor and a bijection from masks to its random values. It assumes that the hidden point is not a gate point and that the sampled point avoids the hidden point and every gate (`Avoids`). A real hash meets `Avoids` only with high probability.
-- **Knowledge** (`knowledge`, `extract_knowledge`). If Peggy is algebraic, she builds her bundle from the published blocks, and the coefficients she uses are the secret. This needs the tether to hold as an identity in the hidden point and the weights (`Symbolic`). That step is the algebraic group model's assumption, not a proof. Two limits:
-  - The model gives Peggy no use of the weighted blocks in her bundle. With a symmetric pairing she could add a constant to `A` that way. Pinocchio closes this by publishing the weighted blocks only in the second group.
-- **Public values.** Peggy's bundle mixes only the private wires. Victor adds the public wires' share himself (`Blocks.opened`), so the extracted secret agrees with the public values (`extract_satisfied`). This assumes Peggy puts nothing on the public wires' blocks (`Private`), as in Pinocchio, where those blocks are in Victor's key only.
+The pairing is asymmetric: commits, reveals and bundles live in `G`; the paired generator, the lifted hidden point and the weighted blocks live in `H`. Nothing maps `H` back to `G`, so Peggy cannot fold a weighted block into anything she sends.
+
+- **Completeness** (`snark_complete'`). The whole concrete SNARK, bundle and public values included, accepts every honest Peggy. It assumes a trusted setup.
+- **Knowledge soundness** (`generic_sound`). Peggy is algebraic: every element she sends is a mix of the first group's published elements: sealed powers, private wire blocks and mask blocks. Her commits may use the blocks too. If each of Victor's pairing checks holds as an identity in the weights and the hidden point, one of two things is true. Either the bundle's wire coefficients, with the public values added, satisfy the circuit, or the sampled point is a root of a nonzero defect. Binding comes free here. It needs no ideal `Binding` or `Linking` and no strong Diffie–Hellman. It needs only a field with an element other than `0` and `1`.
+- **A lucky point** (`grinding`). With Fiat–Shamir as a random table, at most `N · d / |F|` of the tables let any of `N` attempts land on a root.
+- **Zero-knowledge** (`zero_knowledge`). Draw the table and the masks uniformly. Then for any event, the chances under two satisfying secrets differ by at most `2 (gates + 1) / |F|`. The proof builds a simulator from the trapdoor and a bijection from masks to its view. It counts the tables where the sampled point hits the hidden point or a gate. It assumes only that the setup's hidden point is not a gate's point.
+- **Degree cap.** `commitUpTo` reads only `cap + 1` sealed powers. `encode_degree` shows the honest polynomials fit under `gates + 2`, and `quotient_degree` shows each reveal's quotient fits under its polynomial's degree.
+- **Binding as a game** (`reduce`, `advantage`). Outside the algebraic model, any break of binding solves strong Diffie–Hellman, over a uniform hidden point.
+
+What no proof can close, because each is a hardness assumption or a model:
+
+- **The algebraic group model.** It says that a checked identity holding at the secret weights and hidden point means it holds identically. This reduces to a discrete-log-style assumption.
+- **Strong Diffie–Hellman,** for the game above.
+- **The random oracle model** for the hash.
+- **A trusted setup** whose toxic waste is destroyed.
+
+`extract`, `knowledge` and `extract_satisfied` are earlier, weaker forms of `generic_sound` that assume ideal laws.
 
 `lake build` needs `../mccfr` beside this folder, for its Mathlib and its `Style` linters.

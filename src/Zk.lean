@@ -20,6 +20,10 @@ import Zk.Forge
 import Zk.Four
 import Zk.Game
 import Zk.Game.Advantage
+import Zk.Generic
+import Zk.Generic.Extract
+import Zk.Generic.Sound
+import Zk.Generic.Weights
 import Zk.Kzg
 import Zk.Label
 import Zk.Laws
@@ -29,9 +33,12 @@ import Zk.Prove
 import Zk.Reduce
 import Zk.Shear
 import Zk.Simulate
+import Zk.Simulate.Count
 import Zk.Simulate.Hidden
 import Zk.Simulate.Match
+import Zk.Simulate.Oracle
 import Zk.Simulate.Reveal
+import Zk.Simulate.Statistical
 import Zk.Simulate.Values
 import Zk.Simulate.View
 import Zk.Simulate.Zero

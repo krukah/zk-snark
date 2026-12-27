@@ -46,12 +46,11 @@ theorem
 theorem
   view_hidden
     {outside : (vanishing points).eval hidden ≠ 0}
-    {avoids  : Avoids hidden points sample circuit}
     (masks   : Four (F × F))
     (label   : Label)
     (plain   : label ≠ .h)
   :
-    (view (base := base) secret outside avoids masks).1 label =
+    (view (base := base) sample circuit secret outside masks).1 label =
       (encode points circuit secret (fun label => linear (masks label)) label).eval hidden
   :=
     by
@@ -67,13 +66,14 @@ theorem
 theorem
   view_sampled
     {outside : (vanishing points).eval hidden ≠ 0}
-    {avoids  : Avoids hidden points sample circuit}
     (masks   : Four (F × F))
     (label   : Label)
     (plain   : label ≠ .h)
+    (clear   : Clear hidden points
+      (pointOf base hidden points sample circuit (view (base := base) sample circuit secret outside masks).1))
   :
-    let opened := (view (base := base) secret outside avoids masks).1
-    (view (base := base) secret outside avoids masks).2 label =
+    let opened := (view (base := base) sample circuit secret outside masks).1
+    (view (base := base) sample circuit secret outside masks).2 label =
       (encode points circuit secret (fun label => linear (masks label)) label).eval
         (pointOf base hidden points sample circuit opened)
   :=
@@ -83,6 +83,7 @@ theorem
       encode_label masks label plain,
       masked_linear,
       view_snd,
+      clear.slope,
       view_fst,
       columnOf
     ]

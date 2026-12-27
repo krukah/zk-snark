@@ -21,7 +21,6 @@ variable
   {circuit : Circuit F gates wires}
   {secret  : Fin wires → F}
   {outside : (vanishing points).eval hidden ≠ 0}
-  {avoids  : Avoids hidden points sample circuit}
 
 /-- The real proof is the simulator's output on the view of the masks. -/
 theorem
@@ -33,22 +32,27 @@ theorem
     (distinct  : Function.Injective points)
     (correct   : circuit.Satisfied secret)
     (masks     : Four (F × F))
+    (clear     : Clear hidden points
+      (sample circuit ((encode points circuit secret fun label => linear (masks label)).map setup.commit)))
   :
     prove (snark setup points sample (bundleFrom blocks)) circuit secret (fun label => linear (masks label)) =
       simulate (setup.sealed 0) hidden weight points sample circuit ((blocks circuit).opened circuit)
-        (view (base := setup.sealed 0) secret outside avoids masks)
+        (view (base := setup.sealed 0) sample circuit secret outside masks)
   :=
     by
     set encoded := encode points circuit secret fun label => linear (masks label)
     have atHidden :=
-      hidden_completed (base := setup.sealed 0) (outside := outside) (avoids := avoids) masks distinct correct
+      hidden_completed (base := setup.sealed 0) (sample := sample) (outside := outside) masks distinct correct
     have atPoint :=
-      sampled_completed (base := setup.sealed 0) (outside := outside) (avoids := avoids) masks distinct correct
+      sampled_completed (base := setup.sealed 0) (outside := outside) masks distinct correct
+        (clear_view trusted masks distinct correct clear)
     simp only [prove, simulate, snark]
-    rw [commits_completed (outside := outside) (avoids := avoids) trusted masks distinct correct]
+    rw [commits_completed (sample := sample) (outside := outside) trusted masks distinct correct]
     congr 1
     · exact funext atPoint
-    · exact funext fun label => (reveal_value trusted (avoids _).1 (encoded label)).trans (by rw [atHidden, atPoint])
+    · exact funext fun label =>
+        (reveal_value trusted (clear_view trusted masks distinct correct clear).1 (encoded label)).trans
+          (by rw [atHidden, atPoint])
     · rw [
         eq_sub_of_add_eq (bundle_opened correct.2 _),
         bundle_value (published circuit),
