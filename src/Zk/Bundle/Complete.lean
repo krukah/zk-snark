@@ -1,0 +1,87 @@
+import Mathlib.Tactic.Module
+import Zk.Bundle
+import Zk.Snark
+
+variable
+  {F      : Type}
+  {G      : Type}
+  {Target : Type}
+  {gates  : ℕ}
+  {wires  : ℕ}
+  [Field F]
+  [AddCommGroup G]
+  [AddCommGroup Target]
+  [Module F G]
+  [Module F Target]
+
+/-- A weighted sum over wires splits into one sum per weight. -/
+theorem
+  weighted_sum
+    (secret : Fin wires → F)
+    (left   : Fin wires → F)
+    (right  : Fin wires → F)
+    (output : Fin wires → F)
+    (alpha  : F)
+    (beta   : F)
+    (gamma  : F)
+  :
+    ∑ index, secret index * (alpha * left index + beta * right index + gamma * output index) =
+      alpha * ∑ index, secret index * left index + beta * ∑ index, secret index * right index +
+        gamma * ∑ index, secret index * output index
+  :=
+    by
+    rw [
+      Finset.mul_sum,
+      Finset.mul_sum,
+      Finset.mul_sum,
+      ← Finset.sum_add_distrib,
+      ← Finset.sum_add_distrib
+    ]
+    exact Finset.sum_congr rfl fun index _ => by ring
+
+/-- The bundle seals the weighted sum of the three masked polynomials at the hidden point. -/
+theorem
+  bundle_value
+    {blocks  : Circuit F gates wires → Blocks G wires}
+    {base    : G}
+    {hidden  : F}
+    {weight  : Four F}
+    {points  : Fin gates → F}
+    {circuit : Circuit F gates wires}
+    (trusted : (blocks circuit).Trusted base hidden weight points circuit)
+    (secret  : Fin wires → F)
+    (masks   : Four (Polynomial F))
+  :
+    let encoded := encode points circuit secret masks
+    bundleFrom blocks circuit secret masks =
+      (weight .a * (encoded .a).eval hidden + weight .b * (encoded .b).eval hidden +
+        weight .c * (encoded .c).eval hidden) • base
+  :=
+    by
+    simp only [
+      bundleFrom,
+      trusted.wire,
+      trusted.mask
+    ]
+    rw [
+      sealed_mix,
+      sealed_mix,
+      sealed_mix
+    ]
+    simp only [smul_smul]
+    rw [
+      ← Finset.sum_smul,
+      ← add_smul,
+      ← add_smul,
+      ← add_smul
+    ]
+    refine congrArg (fun scalar : F => scalar • base) ?_
+    simp only [
+      encode,
+      masked,
+      Polynomial.eval_add,
+      Polynomial.eval_mul,
+      column_mulVec,
+      weighted_sum
+    ]
+    ring

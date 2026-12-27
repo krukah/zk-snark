@@ -11,14 +11,14 @@ variable
   [Module F G]
   [Module F Target]
 
-/-- The pairing loses nothing: a nonzero left input separates right inputs. -/
+/-- The pairing loses nothing: it is zero only when an input is zero. -/
 def
   Setup.Nondegenerate
     (setup : Setup F G Target)
   :
     Prop
   :=
-    ∀ left right, left ≠ 0 → setup.pairing left right = 0 → right = 0
+    ∀ left right, setup.pairing left right = 0 → left = 0 ∨ right = 0
 
 /-- Two passing reveals of different values give the sealed inverse of `hidden - point`. -/
 theorem
@@ -62,7 +62,7 @@ theorem
         map_smul
       ]
       linear_combination (norm := module) reopened - opened
-    have scaled := sub_eq_zero.mp (separate _ _ nonzero paired)
+    have scaled := sub_eq_zero.mp ((separate _ _ paired).resolve_left nonzero)
     rw [
       ← inv_smul_smul₀ (sub_ne_zero.mpr apart) (first - second),
       scaled,

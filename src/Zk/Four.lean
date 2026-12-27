@@ -2,7 +2,7 @@ import Mathlib.Control.Basic
 import Zk.Label
 
 /-- One item for each label. -/
-def
+abbrev
   Four
     (Item : Type)
   :
