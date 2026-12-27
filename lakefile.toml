@@ -17,10 +17,12 @@ weak.linter.style.longLine.maxLineLength = 120
 weak.linter.allowlist = false
 maxSynthPendingDepth = 3
 
-# For the `Style` linters.
+# The house-style linters (github:krukah/lint, lean/).
 [[require]]
-name = "mccfr"
-path = "../mccfr"
+name = "style"
+git = "https://github.com/krukah/lint.git"
+subDir = "lean"
+rev = "main"
 
 [[require]]
 name = "mathlib"

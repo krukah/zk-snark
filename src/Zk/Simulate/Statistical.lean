@@ -35,7 +35,7 @@ theorem
   :
     let count := fun secret => (Finset.univ.filter fun draw => event (board.drawn circuit secret draw)).card
     count first * Fintype.card F ≤
-      count second * Fintype.card F + 2 * (gates + 1) * Fintype.card ((Four G → F) × Four (F × F))
+      count second * Fintype.card F + 2 * (gates + 1) * Fintype.card (Draw F G)
   :=
     by
     intro count
@@ -50,10 +50,9 @@ theorem
     simp only [count, Fintype.card_prod, pairs_card]
     linarith [bounded first, bounded second]
 
-open scoped Classical in
-/-- Zero-knowledge: any event's chance moves by at most `2 (gates + 1) / |F|` between two secrets. -/
+/-- One secret's chance of an event exceeds the other's by at most `2 (gates + 1) / |F|`. -/
 theorem
-  Board.hiding
+  Board.shifts
     [Fintype F]
     [Fintype G]
     [DecidableEq G]
@@ -65,4 +64,24 @@ theorem
     chance (fun draw => event (board.drawn circuit first draw)) ≤
       chance (fun draw => event (board.drawn circuit second draw)) + (2 * (gates + 1) : ℕ) / Fintype.card F
   :=
-    chance_le_add Fintype.card_pos (Board.hiding_count honest satisfies satisfied event)
+    by
+    classical
+    exact chance_le_add Fintype.card_pos (Board.hiding_count honest satisfies satisfied event)
+
+/-- Zero-knowledge: between any two satisfying secrets, any event's chance moves by at most `2 (gates + 1) / |F|`. -/
+theorem
+  Board.hiding
+    [Fintype F]
+    [Fintype G]
+    [DecidableEq G]
+    (honest    : board.Honest trapdoor)
+    (satisfies : circuit.Satisfied first)
+    (satisfied : circuit.Satisfied second)
+    (event     : Proof F G G G → Prop)
+  :
+    |chance (fun draw => event (board.drawn circuit first draw)) -
+      chance (fun draw => event (board.drawn circuit second draw))| ≤ (2 * (gates + 1) : ℕ) / Fintype.card F
+  :=
+    abs_sub_le_iff.mpr
+      ⟨sub_le_iff_le_add'.mpr (Board.shifts honest satisfies satisfied event),
+        sub_le_iff_le_add'.mpr (Board.shifts honest satisfied satisfies event)⟩

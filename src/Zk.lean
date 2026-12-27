@@ -22,6 +22,7 @@ import Zk.Generic
 import Zk.Generic.Extract
 import Zk.Generic.Sound
 import Zk.Generic.Weights
+import Zk.Grind
 import Zk.Kzg
 import Zk.Label
 import Zk.Laws

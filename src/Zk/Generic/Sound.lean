@@ -41,7 +41,7 @@ def
   :=
     proof.bundled.wire + circuit.publics
 
-/-- Knowledge soundness: an accepted algebraic proof yields a satisfying secret, or the sampled point was a root. -/
+/-- Knowledge soundness: an accepted algebraic proof yields a satisfying witness, or the point is a root of its flaw. -/
 theorem
   Generic.sound
     (distinct : Function.Injective points)
@@ -49,11 +49,11 @@ theorem
     (hidden   : proof.bundled.Private circuit)
     (accepted : proof.Accepted points circuit point)
   :
-    circuit.Satisfied (proof.witness circuit) ∨ point ∈ (defect (vanishing points) proof.locked).roots
+    circuit.Satisfied (proof.witness circuit) ∨ point ∈ (proof.flaw points).roots
   :=
     by
     obtain ⟨_, nonzero, nonunit⟩ := wide
-    by_cases flawless : defect (vanishing points) proof.locked = 0
+    by_cases flawless : proof.flaw points = 0
     · have carries := accepted.carries distinct nonzero nonunit
       exact Or.inl ⟨correct_of_defect (vanishing_eval points) carries flawless, Circuit.matches_publics hidden⟩
     · exact Or.inr ((Polynomial.mem_roots flawless).mpr accepted.root)

@@ -60,3 +60,13 @@ def
     Four (Polynomial F)
   :=
     fun label => (proof.commits label).free
+
+/-- How far the locked polynomials are from the circuit's identity. -/
+noncomputable def
+  Generic.flaw
+    (proof  : Generic F wires)
+    (points : Fin gates → F)
+  :
+    Polynomial F
+  :=
+    defect (vanishing points) proof.locked

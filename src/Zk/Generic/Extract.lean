@@ -37,10 +37,11 @@ theorem
   Generic.Accepted.root
     (accepted : proof.Accepted points circuit point)
   :
-    (defect (vanishing points) proof.locked).eval point = 0
+    (proof.flaw points).eval point = 0
   :=
     by
     simp only [
+      Generic.flaw,
       defect,
       Polynomial.eval_sub,
       Polynomial.eval_mul,

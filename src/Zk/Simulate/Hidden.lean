@@ -28,13 +28,23 @@ def
   :=
     fun _ commits => table commits
 
+/-- One uniform draw: the hash table and Peggy's linear masks. -/
+abbrev
+  Draw
+    (F : Type)
+    (G : Type)
+  :
+    Type
+  :=
+    (Four G → F) × Four (F × F)
+
 /-- Peggy's proof for one draw of a hash table and linear masks. -/
 noncomputable def
   Board.drawn
     (board   : Board F G H Target gates wires)
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)
-    (draw    : (Four G → F) × Four (F × F))
+    (draw    : Draw F G)
   :
     Proof F G G G
   :=
