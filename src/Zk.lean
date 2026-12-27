@@ -2,6 +2,7 @@ import Zk.Accepts
 import Zk.Algebraic
 import Zk.Algebraic.Knowledge
 import Zk.Algebraic.Public
+import Zk.Board
 import Zk.Bundle
 import Zk.Bundle.Complete
 import Zk.Bundle.Snark
@@ -28,6 +29,8 @@ import Zk.Kzg
 import Zk.Label
 import Zk.Laws
 import Zk.Linking
+import Zk.Main
+import Zk.Odds
 import Zk.Proof
 import Zk.Prove
 import Zk.Reduce

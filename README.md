@@ -2,8 +2,23 @@
 
 A KZG-based SNARK written as Lean types, built up one lesson at a time.
 
+## The five theorems
+
+`Zk.Main` states them with bundled hypotheses: `Board` (what is published), `Trapdoor` (the toxic waste), `Board.Honest` (the ceremony was honest), and `chance` (the probability of an event under a uniform draw).
+
+| Theorem | Says |
+|---|---|
+| `Board.complete` | an honest Peggy always convinces Victor |
+| `Generic.sound` | an accepted algebraic proof yields a satisfying `witness`, or the sampled point was a root |
+| `lucky` | `N` attempts of degree `d` land on a root with chance at most `N d / |F|` |
+| `Board.hiding` | any event's chance moves by at most `2 (gates + 1) / |F|` between two secrets |
+| `binding` | a breaker of binding wins no more often than a strong Diffie–Hellman solver |
+
 | Module | Holds |
 |---|---|
+| `Zk.Main` | the five theorems, stated succinctly |
+| `Zk.Board` | the published board, the trapdoor, and what an honest ceremony means |
+| `Zk.Odds` | the chance of an event under a uniform draw |
 | `Zk.Circuit` | the public matrices `L`, `R`, `O`, the public values, and what satisfies them |
 | `Zk.Circuit.Public` | a secret split into its public values and its private part |
 | `Zk.Label` | the names of the four polynomials |

@@ -42,7 +42,7 @@ theorem
     let real := fun secret => (Finset.univ.filter fun pair : (Four G → F) × Four (F × F) =>
       event (realProof setup points blocks circuit secret pair.1 pair.2)).card
     real first * Fintype.card F ≤
-      real second * Fintype.card F + 2 * (Fintype.card (Four (F × F)) * ((gates + 1) * Fintype.card (Four G → F)))
+      real second * Fintype.card F + 2 * (gates + 1) * Fintype.card ((Four G → F) × Four (F × F))
   :=
     by
     intro real
@@ -54,7 +54,7 @@ theorem
     simp only [Finset.sum_add_distrib] at summed
     have scaled := Nat.mul_le_mul_right (Fintype.card F) summed
     simp only [add_mul] at scaled
-    simp only [real]
+    simp only [real, Fintype.card_prod]
     rw [
       pairs_card fun table masks => event (realProof setup points blocks circuit first table masks),
       pairs_card fun table masks => event (realProof setup points blocks circuit second table masks)
