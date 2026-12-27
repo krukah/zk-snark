@@ -31,11 +31,11 @@ Seven bundles keep the statements short:
 | Statement | `Circuit`, `Circuit.Public`, `Label`, `Four`, `Carries`, `Defect` |
 | Protocol, abstractly | `Proof`, `Toolkit`, `Prove`, `Accepts`, `Laws`, `Complete` |
 | Encoding | `Encode`, `Encode.Identity`, `Encode.Degree` |
-| KZG | `Kzg`, `Capped`, `Forge`, `Reduce` |
-| The concrete SNARK | `Snark`, `Bundle`, `Bundle.Complete`, `Board`, `Bundle.Snark` |
-| Probability | `Odds`, `Chance`, `Grind`, `Game`, `Game.Advantage` |
+| KZG | `Setup`, `Setup.Trusted`, `Kzg`, `Capped`, `Forge`, `Reduce` |
+| The concrete SNARK | `Snark`, `Blocks`, `Blocks.Trusted`, `Bundle`, `Bundle.Complete`, `Trapdoor`, `Board`, `Board.Honest`, `Bundle.Snark` |
+| Probability | `Odds`, `Chance`, `Grind`, `Groups`, `Groups.Faithful`, `Breach`, `Game`, `Game.Advantage` |
 | Zero-knowledge | `Shear`, `Simulate`, `Simulate.View`, `Simulate.Values`, `Simulate.Reveal`, `Simulate.Match`, `Simulate.Zero`, `Simulate.Oracle`, `Simulate.Count`, `Simulate.Hidden`, `Simulate.Statistical` |
-| Knowledge soundness | `Algebraic`, `Generic`, `Generic.Weights`, `Generic.Extract`, `Generic.Sound`, `Generic.Forger` |
+| Knowledge soundness | `Algebraic`, `Generic`, `Generic.Accepted`, `Generic.Weights`, `Generic.Extract`, `Generic.Sound`, `Generic.Forger` |
 
 ## What is proved, and what is assumed
 
@@ -55,4 +55,4 @@ What no proof can close, because each is a hardness assumption or a model:
 - **The random oracle model** for the hash.
 - **A trusted setup** whose toxic waste is destroyed.
 
-`lake build` needs `../mccfr` beside this folder, for its fetched Mathlib. The `Style` linters come from `github:krukah/lint`.
+`lake build` needs `../mccfr` beside this folder, for its fetched Mathlib. The `Style` linters come from `github:krukah/lint`; `lake build --wfail` turns each finding into a failure, as CI does.

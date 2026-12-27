@@ -1,5 +1,4 @@
-import Zk.Circuit.Public
-import Zk.Encode
+import Zk.Blocks.Trusted
 import Zk.Kzg
 
 variable
@@ -16,38 +15,6 @@ variable
   [Module F G]
   [Module F H]
   [Module F Target]
-
-/-- What a circuit's setup adds for bundles: one block per wire, and blocks for the masks. -/
-structure
-  Blocks
-    (G     : Type)
-    (H     : Type)
-    (wires : ℕ)
-  where
-    wire     : Fin wires → G
-    mask     : Label → ℕ → G
-    weighted : Label → H
-
-/-- The blocks hide the weights and the hidden point; the weighted blocks live in the second group only. -/
-structure
-  Blocks.Trusted
-    (blocks  : Blocks G H wires)
-    (base    : G)
-    (paired  : H)
-    (hidden  : F)
-    (weight  : Four F)
-    (points  : Fin gates → F)
-    (circuit : Circuit F gates wires)
-  :
-    Prop
-  where
-    wire     : ∀ index, blocks.wire index =
-      (weight .a * (column points fun gate => circuit.left gate index).eval hidden +
-        weight .b * (column points fun gate => circuit.right gate index).eval hidden +
-        weight .c * (column points fun gate => circuit.output gate index).eval hidden) • base
-    mask     : ∀ label power, blocks.mask label power =
-      (weight label * hidden ^ power * (vanishing points).eval hidden) • base
-    weighted : ∀ label, blocks.weighted label = weight label • paired
 
 /-- Mix the wire blocks with one vector and the mask blocks with the masks. -/
 def
@@ -73,16 +40,6 @@ def
     G
   :=
     bundleWith blocks circuit (circuit.privates secret) masks
-
-/-- Victor's share of the bundle: the wire blocks mixed with the public values. -/
-def
-  Blocks.opened
-    (blocks  : Blocks G H wires)
-    (circuit : Circuit F gates wires)
-  :
-    G
-  :=
-    ∑ index, circuit.publics index • blocks.wire index
 
 /-- Victor's check: the bundle, with the public values folded in, matches the three commits under the sealed weights. -/
 def

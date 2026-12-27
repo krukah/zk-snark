@@ -3,14 +3,6 @@ import Zk.Bundle
 import Zk.Prove
 import Zk.Snark
 
-/-- The toxic waste: the hidden point and the three weights. -/
-structure
-  Trapdoor
-    (F : Type)
-  where
-    hidden : F
-    weight : Four F
-
 /-- Everything published before any proof: the setup, the circuit's blocks, and the gate points. -/
 structure
   Board
@@ -46,20 +38,6 @@ variable
   [Module F G]
   [Module F H]
   [Module F Target]
-
-/-- The ceremony was honest: everything published hides the one trapdoor, and the gate points are apart. -/
-structure
-  Board.Honest
-    (board    : Board F G H Target gates wires)
-    (trapdoor : Trapdoor F)
-  :
-    Prop
-  where
-    trusted   : board.setup.Trusted trapdoor.hidden
-    published : ∀ circuit, (board.blocks circuit).Trusted
-      (board.setup.sealed 0) board.setup.paired trapdoor.hidden trapdoor.weight board.points circuit
-    distinct  : Function.Injective board.points
-    outside   : (vanishing board.points).eval trapdoor.hidden ≠ 0
 
 /-- Peggy's proof, with Fiat–Shamir given by `sample`. -/
 noncomputable def

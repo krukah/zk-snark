@@ -1,5 +1,7 @@
 import Zk.Board
+import Zk.Board.Honest
 import Zk.Bundle.Complete
+import Zk.Trapdoor
 
 variable
   {F      : Type}

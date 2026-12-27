@@ -1,4 +1,5 @@
 import Zk.Carries
+import Zk.Generic.Accepted
 import Zk.Generic.Weights
 
 variable
