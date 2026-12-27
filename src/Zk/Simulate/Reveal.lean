@@ -4,19 +4,22 @@ import Zk.Kzg
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   {gates  : ℕ}
   {wires  : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
 
 /-- An honest reveal seals the slope between the values at the hidden and the sampled point. -/
 theorem
   reveal_value
-    {setup   : Setup F G Target}
+    {setup   : Setup F G H Target}
     {hidden  : F}
     {point   : F}
     (trusted : setup.Trusted hidden)

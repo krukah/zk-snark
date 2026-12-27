@@ -5,20 +5,23 @@ import Zk.Kzg
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   {Bundle : Type}
   {gates  : ℕ}
   {wires  : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
 
 /-- The concrete tools: Lagrange encoding with masks, and KZG commits and reveals. -/
 noncomputable def
   snark
-    (setup  : Setup F G Target)
+    (setup  : Setup F G H Target)
     (points : Fin gates → F)
     (sample : Circuit F gates wires → Four G → F)
     (bundle : Circuit F gates wires → (Fin wires → F) → Four (Polynomial F) → Bundle)
@@ -36,7 +39,7 @@ noncomputable def
 /-- An honest Peggy using the concrete tools always convinces Victor. -/
 theorem
   snark_complete
-    {setup    : Setup F G Target}
+    {setup    : Setup F G H Target}
     {hidden   : F}
     {points   : Fin gates → F}
     {sample   : Circuit F gates wires → Four G → F}

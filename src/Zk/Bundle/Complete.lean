@@ -5,13 +5,16 @@ import Zk.Snark
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   {gates  : ℕ}
   {wires  : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
 
 /-- A weighted sum over wires splits into one sum per weight. -/
@@ -42,13 +45,14 @@ theorem
 /-- The bundle seals the weighted sum of the three masked polynomials at the hidden point. -/
 theorem
   bundle_value
-    {blocks  : Circuit F gates wires → Blocks G wires}
+    {blocks  : Circuit F gates wires → Blocks G H wires}
     {base    : G}
+    {paired  : H}
     {hidden  : F}
     {weight  : Four F}
     {points  : Fin gates → F}
     {circuit : Circuit F gates wires}
-    (trusted : (blocks circuit).Trusted base hidden weight points circuit)
+    (trusted : (blocks circuit).Trusted base paired hidden weight points circuit)
     (secret  : Fin wires → F)
     (masks   : Four (Polynomial F))
   :
@@ -86,10 +90,11 @@ theorem
     ]
     ring
 
+omit [AddCommGroup H] [Module F H] in
 /-- With the public values folded back in, Peggy's bundle mixes the whole secret. -/
 theorem
   bundle_opened
-    {blocks   : Circuit F gates wires → Blocks G wires}
+    {blocks   : Circuit F gates wires → Blocks G H wires}
     {circuit  : Circuit F gates wires}
     {secret   : Fin wires → F}
     (matching : circuit.Matches secret)

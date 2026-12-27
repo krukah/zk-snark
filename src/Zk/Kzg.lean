@@ -6,11 +6,14 @@ import Zk.Laws
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
 
 /-- What the setup publishes: sealed powers of a point nobody knows, and the pairing. -/
@@ -18,30 +21,36 @@ structure
   Setup
     (F      : Type)
     (G      : Type)
+    (H      : Type)
     (Target : Type)
     [Field F]
     [AddCommGroup G]
+    [AddCommGroup H]
     [AddCommGroup Target]
     [Module F G]
+    [Module F H]
     [Module F Target]
   where
     sealed  : ℕ → G
-    pairing : G →ₗ[F] G →ₗ[F] Target
+    paired  : H
+    lifted  : H
+    pairing : G →ₗ[F] H →ₗ[F] Target
 
-/-- The published powers really are the powers of `hidden`. -/
-def
+/-- The sealed powers are the powers of `hidden`, and the lifted element is `hidden` times the paired one. -/
+structure
   Setup.Trusted
-    (setup  : Setup F G Target)
+    (setup  : Setup F G H Target)
     (hidden : F)
   :
     Prop
-  :=
-    ∀ power, setup.sealed power = hidden ^ power • setup.sealed 0
+  where
+    powers : ∀ power, setup.sealed power = hidden ^ power • setup.sealed 0
+    lifted : setup.lifted = hidden • setup.paired
 
 /-- Mix the sealed powers, using the coefficients as weights. -/
 def
   Setup.commit
-    (setup : Setup F G Target)
+    (setup : Setup F G H Target)
     (poly  : Polynomial F)
   :
     G
@@ -51,7 +60,7 @@ def
 /-- Commit to the quotient left after dividing by `X - point`. -/
 noncomputable def
   Setup.reveal
-    (setup : Setup F G Target)
+    (setup : Setup F G H Target)
     (point : F)
     (poly  : Polynomial F)
   :
@@ -62,7 +71,7 @@ noncomputable def
 /-- Test `poly - value = (X - point) * quotient` at the hidden point, inside the pairing. -/
 def
   Setup.Verify
-    (setup  : Setup F G Target)
+    (setup  : Setup F G H Target)
     (point  : F)
     (commit : G)
     (value  : F)
@@ -70,13 +79,13 @@ def
   :
     Prop
   :=
-    setup.pairing (commit - value • setup.sealed 0) (setup.sealed 0) =
-      setup.pairing (setup.sealed 1 - point • setup.sealed 0) reveal
+    setup.pairing (commit - value • setup.sealed 0) setup.paired =
+      setup.pairing reveal (setup.lifted - point • setup.paired)
 
 /-- A commit is the polynomial's value at the hidden point, sealed. -/
 theorem
   commit_eq
-    {setup   : Setup F G Target}
+    {setup   : Setup F G H Target}
     {hidden  : F}
     (trusted : setup.Trusted hidden)
     (poly    : Polynomial F)
@@ -92,12 +101,12 @@ theorem
       Finset.sum_smul
     ]
     refine Finset.sum_congr rfl fun power _ => ?_
-    rw [trusted power, smul_smul]
+    rw [trusted.powers power, smul_smul]
 
 /-- KZG obeys the second completeness law. -/
 theorem
   kzg_reveals
-    {setup   : Setup F G Target}
+    {setup   : Setup F G H Target}
     {hidden  : F}
     (trusted : setup.Trusted hidden)
   :
@@ -119,8 +128,7 @@ theorem
       Setup.Verify,
       Setup.reveal,
       commit_eq trusted,
-      trusted 1,
-      pow_one,
+      trusted.lifted,
       ← sub_smul,
       map_smul,
       LinearMap.smul_apply,

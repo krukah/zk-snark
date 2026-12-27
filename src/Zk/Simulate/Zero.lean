@@ -3,15 +3,18 @@ import Zk.Simulate.Match
 variable
   {F       : Type}
   {G       : Type}
+  {H       : Type}
   {Target  : Type}
   {gates   : ℕ}
   {wires   : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
-  {setup   : Setup F G Target}
+  {setup   : Setup F G H Target}
   {hidden  : F}
   {points  : Fin gates → F}
   {sample  : Circuit F gates wires → Four G → F}
@@ -23,10 +26,10 @@ variable
 /-- The real proof is the simulator's output on the view of the masks. -/
 theorem
   simulated
-    {blocks    : Circuit F gates wires → Blocks G wires}
+    {blocks    : Circuit F gates wires → Blocks G H wires}
     {weight    : Four F}
     (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) hidden weight points circuit)
+    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
     (distinct  : Function.Injective points)
     (correct   : circuit.Satisfied secret)
     (masks     : Four (F × F))

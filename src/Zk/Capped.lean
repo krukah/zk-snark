@@ -3,17 +3,20 @@ import Zk.Kzg
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
 
 /-- A commit that reads only the first `cap + 1` sealed powers. -/
 def
   Setup.commitUpTo
-    (setup : Setup F G Target)
+    (setup : Setup F G H Target)
     (cap   : ℕ)
     (poly  : Polynomial F)
   :
@@ -24,7 +27,7 @@ def
 /-- For a polynomial within the cap, the capped commit is the full commit. -/
 theorem
   commitUpTo_eq
-    {setup   : Setup F G Target}
+    {setup   : Setup F G H Target}
     {cap     : ℕ}
     {poly    : Polynomial F}
     (bounded : poly.natDegree ≤ cap)

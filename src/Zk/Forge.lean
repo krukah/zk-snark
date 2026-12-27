@@ -3,13 +3,16 @@ import Zk.Kzg
 variable
   {F      : Type}
   {G      : Type}
+  {H      : Type}
   {Target : Type}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
-  {setup  : Setup F G Target}
+  {setup  : Setup F G H Target}
   {hidden : F}
 
 /-- Whoever knows the hidden point can open a commit to any value. -/
@@ -28,15 +31,14 @@ theorem
     simp only [
       Setup.Verify,
       commit_eq trusted,
-      trusted 1,
-      pow_one,
+      trusted.lifted,
       ← sub_smul,
       map_smul,
       LinearMap.smul_apply,
       smul_smul
     ]
     congr 1
-    rw [mul_right_comm, inv_mul_cancel₀ (sub_ne_zero.mpr apart), one_mul]
+    rw [← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.mpr apart), one_mul]
 
 /-- False reveals always exist, so KZG never meets `Binding` as literally stated. -/
 theorem

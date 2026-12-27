@@ -5,15 +5,18 @@ import Zk.Simulate.Values
 variable
   {F       : Type}
   {G       : Type}
+  {H       : Type}
   {Target  : Type}
   {gates   : ℕ}
   {wires   : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
   [AddCommGroup Target]
   [Module F G]
+  [Module F H]
   [Module F Target]
-  {setup   : Setup F G Target}
+  {setup   : Setup F G H Target}
   {hidden  : F}
   {points  : Fin gates → F}
   {sample  : Circuit F gates wires → Four G → F}
