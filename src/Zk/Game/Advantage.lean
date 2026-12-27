@@ -1,4 +1,5 @@
 import Zk.Game
+import Zk.Odds
 
 variable
   {F      : Type}
@@ -51,3 +52,32 @@ theorem
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         solves_of_breaks (Setup.ofHidden_trusted base paired pairing hidden) (separate hidden) nonzero
           (by simpa [Setup.ofHidden]) (Finset.mem_filter.mp member).2⟩
+
+/-- The pairing sees everything, and both generators are nonzero. -/
+structure
+  Faithful
+    (base    : G)
+    (paired  : H)
+    (pairing : G →ₗ[F] H →ₗ[F] Target)
+  :
+    Prop
+  where
+    separate : ∀ hidden, (Setup.ofHidden base paired pairing hidden).Nondegenerate
+    nonzero  : paired ≠ 0
+    based    : base ≠ 0
+
+/-- Binding: over a uniform hidden point, a breaker wins no more often than a strong Diffie–Hellman solver. -/
+theorem
+  binding
+    [Fintype F]
+    {base     : G}
+    {paired   : H}
+    {pairing  : G →ₗ[F] H →ₗ[F] Target}
+    (faithful : Faithful base paired pairing)
+    (breaker  : Setup F G H Target → Breach F G)
+  :
+    let setup := Setup.ofHidden base paired pairing
+    chance (fun hidden => (breaker (setup hidden)).Breaks (setup hidden)) ≤
+      chance (fun hidden => Solves (setup hidden) hidden (solver breaker (setup hidden)))
+  :=
+    chance_mono (advantage faithful.separate faithful.nonzero faithful.based breaker)

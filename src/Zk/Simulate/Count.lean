@@ -46,10 +46,9 @@ theorem
     {Second : Type}
     [Fintype First]
     [Fintype Second]
-    (holds  : First → Second → Prop)
+    (holds  : First × Second → Prop)
   :
-    (Finset.univ.filter fun pair : First × Second => holds pair.1 pair.2).card =
-      ∑ first, (Finset.univ.filter fun second => holds first second).card
+    (Finset.univ.filter holds).card = ∑ first, (Finset.univ.filter fun second => holds (first, second)).card
   :=
     by
     rw [Finset.card_filter, Fintype.sum_prod_type]

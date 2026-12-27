@@ -51,17 +51,3 @@ def
     ∀ circuit secret random, circuit.Satisfied secret →
       let commits := (toolkit.encode circuit secret random).map toolkit.commit
       tether circuit commits (toolkit.bundle circuit secret random)
-
-/-- Whatever `verify` accepts is a value of the polynomial locked inside the commit. -/
-def
-  Binding
-    {F      : Type}
-    {Commit : Type}
-    {Reveal : Type}
-    [Field F]
-    (locked : Commit → Polynomial F)
-    (verify : F → Commit → F → Reveal → Prop)
-  :
-    Prop
-  :=
-    ∀ point commit value reveal, verify point commit value reveal → value = (locked commit).eval point

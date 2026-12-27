@@ -1,12 +1,13 @@
+import Zk.Odds
 import Zk.Simulate.Hidden
 
 variable
-  {F       : Type}
-  {G       : Type}
-  {H       : Type}
-  {Target  : Type}
-  {gates   : ℕ}
-  {wires   : ℕ}
+  {F        : Type}
+  {G        : Type}
+  {H        : Type}
+  {Target   : Type}
+  {gates    : ℕ}
+  {wires    : ℕ}
   [Field F]
   [AddCommGroup G]
   [AddCommGroup H]
@@ -14,49 +15,54 @@ variable
   [Module F G]
   [Module F H]
   [Module F Target]
-  {setup   : Setup F G H Target}
-  {hidden  : F}
-  {points  : Fin gates → F}
-  {circuit : Circuit F gates wires}
-  {blocks  : Circuit F gates wires → Blocks G H wires}
-  {weight  : Four F}
+  {board    : Board F G H Target gates wires}
+  {trapdoor : Trapdoor F}
+  {circuit  : Circuit F gates wires}
+  {first    : Fin wires → F}
+  {second   : Fin wires → F}
 
 open scoped Classical in
-/-- Zero-knowledge over a random oracle: for uniform tables and masks, two secrets' proofs differ by at most
-`2 (gates + 1) / |F|` in the chance of any event. -/
+/-- Summed over every table, the two secrets' counts differ by at most the blocked draws of each. -/
 theorem
-  zero_knowledge
+  Board.hiding_count
     [Fintype F]
     [Fintype G]
     [DecidableEq G]
-    {first     : Fin wires → F}
-    {second    : Fin wires → F}
-    (outside   : (vanishing points).eval hidden ≠ 0)
-    (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
-    (distinct  : Function.Injective points)
+    (honest    : board.Honest trapdoor)
     (satisfies : circuit.Satisfied first)
     (satisfied : circuit.Satisfied second)
     (event     : Proof F G G G → Prop)
   :
-    let real := fun secret => (Finset.univ.filter fun pair : (Four G → F) × Four (F × F) =>
-      event (realProof setup points blocks circuit secret pair.1 pair.2)).card
-    real first * Fintype.card F ≤
-      real second * Fintype.card F + 2 * (gates + 1) * Fintype.card ((Four G → F) × Four (F × F))
+    let count := fun secret => (Finset.univ.filter fun draw => event (board.drawn circuit secret draw)).card
+    count first * Fintype.card F ≤
+      count second * Fintype.card F + 2 * (gates + 1) * Fintype.card ((Four G → F) × Four (F × F))
   :=
     by
-    intro real
-    have bounded := fun secret => unclear_card hidden points fun masks : Four (F × F) =>
-      (encode points circuit secret fun label => linear (masks label)).map setup.commit
+    intro count
+    have bounded := fun secret => unclear_card trapdoor.hidden board.points fun masks : Four (F × F) =>
+      (encode board.points circuit secret fun label => linear (masks label)).map board.setup.commit
     have summed := Finset.sum_le_sum fun table (_ : table ∈ Finset.univ) =>
-      (table_close (weight := weight) outside trusted published distinct satisfies event table).1.trans
-        (Nat.add_le_add_right (table_close outside trusted published distinct satisfied event table).2 _)
+      (Board.close honest satisfies event table).1.trans
+        (Nat.add_le_add_right (Board.close honest satisfied event table).2 _)
     simp only [Finset.sum_add_distrib] at summed
     have scaled := Nat.mul_le_mul_right (Fintype.card F) summed
     simp only [add_mul] at scaled
-    simp only [real, Fintype.card_prod]
-    rw [
-      pairs_card fun table masks => event (realProof setup points blocks circuit first table masks),
-      pairs_card fun table masks => event (realProof setup points blocks circuit second table masks)
-    ]
+    simp only [count, Fintype.card_prod, pairs_card]
     linarith [bounded first, bounded second]
+
+open scoped Classical in
+/-- Zero-knowledge: any event's chance moves by at most `2 (gates + 1) / |F|` between two secrets. -/
+theorem
+  Board.hiding
+    [Fintype F]
+    [Fintype G]
+    [DecidableEq G]
+    (honest    : board.Honest trapdoor)
+    (satisfies : circuit.Satisfied first)
+    (satisfied : circuit.Satisfied second)
+    (event     : Proof F G G G → Prop)
+  :
+    chance (fun draw => event (board.drawn circuit first draw)) ≤
+      chance (fun draw => event (board.drawn circuit second draw)) + (2 * (gates + 1) : ℕ) / Fintype.card F
+  :=
+    chance_le_add Fintype.card_pos (Board.hiding_count honest satisfies satisfied event)

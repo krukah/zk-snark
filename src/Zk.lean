@@ -1,12 +1,11 @@
 import Zk.Accepts
 import Zk.Algebraic
-import Zk.Algebraic.Knowledge
-import Zk.Algebraic.Public
 import Zk.Board
 import Zk.Bundle
 import Zk.Bundle.Complete
 import Zk.Bundle.Snark
 import Zk.Capped
+import Zk.Carries
 import Zk.Chance
 import Zk.Circuit
 import Zk.Circuit.Public
@@ -14,9 +13,7 @@ import Zk.Complete
 import Zk.Defect
 import Zk.Encode
 import Zk.Encode.Degree
-import Zk.Encode.Hide
 import Zk.Encode.Identity
-import Zk.Extract
 import Zk.Forge
 import Zk.Four
 import Zk.Game
@@ -28,8 +25,6 @@ import Zk.Generic.Weights
 import Zk.Kzg
 import Zk.Label
 import Zk.Laws
-import Zk.Linking
-import Zk.Main
 import Zk.Odds
 import Zk.Proof
 import Zk.Prove
@@ -46,5 +41,4 @@ import Zk.Simulate.Values
 import Zk.Simulate.View
 import Zk.Simulate.Zero
 import Zk.Snark
-import Zk.Sound
 import Zk.Toolkit

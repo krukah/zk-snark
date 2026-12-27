@@ -39,17 +39,3 @@ theorem
     ]
     congr 1
     rw [← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.mpr apart), one_mul]
-
-/-- False reveals always exist, so KZG never meets `Binding` as literally stated. -/
-theorem
-  not_binding
-    (trusted : setup.Trusted hidden)
-    (locked  : G → Polynomial F)
-  :
-    ¬ Binding locked setup.Verify
-  :=
-    by
-    intro binding
-    have apart : hidden ≠ hidden + 1 := by simp
-    have opened := fun value => binding _ _ _ _ (forge trusted apart 0 value)
-    exact zero_ne_one ((opened 0).trans (opened 1).symm)

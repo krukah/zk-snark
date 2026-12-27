@@ -9,11 +9,11 @@ variable
   {circuit  : Circuit F gates wires}
   {proof    : Generic F wires}
   {point    : F}
-  {scale    : F}
 
 /-- The committed polynomials carry the bundle's wire coefficients, with the public values folded in. -/
 theorem
   Generic.Accepted.carries
+    {scale    : F}
     (distinct : Function.Injective points)
     (accepted : proof.Accepted points circuit point)
     (nonzero  : scale ≠ 0)
@@ -31,21 +31,29 @@ theorem
     ]
     exact ⟨masked_eval distinct _ _ gate, masked_eval distinct _ _ gate, masked_eval distinct _ _ gate⟩
 
-/-- Knowledge soundness for algebraic Peggy: the extractor's secret satisfies the circuit, or she hit a root. -/
-theorem
-  generic_sound
-    (distinct : Function.Injective points)
-    (accepted : proof.Accepted points circuit point)
-    (nonzero  : scale ≠ 0)
-    (nonunit  : scale ≠ 1)
-    (hidden   : proof.bundled.Private circuit)
+/-- The secret the extractor reads off an algebraic proof: the bundle's wire coefficients, plus the public values. -/
+def
+  Generic.witness
+    (proof   : Generic F wires)
+    (circuit : Circuit F gates wires)
   :
-    circuit.Satisfied (proof.bundled.wire + circuit.publics) ∨
-    point ∈ (defect (vanishing points) proof.locked).roots
+    Fin wires → F
+  :=
+    proof.bundled.wire + circuit.publics
+
+/-- Knowledge soundness: an accepted algebraic proof yields a satisfying secret, or the sampled point was a root. -/
+theorem
+  Generic.sound
+    (distinct : Function.Injective points)
+    (wide     : ∃ scale : F, scale ≠ 0 ∧ scale ≠ 1)
+    (hidden   : proof.bundled.Private circuit)
+    (accepted : proof.Accepted points circuit point)
+  :
+    circuit.Satisfied (proof.witness circuit) ∨ point ∈ (defect (vanishing points) proof.locked).roots
   :=
     by
+    obtain ⟨_, nonzero, nonunit⟩ := wide
     by_cases flawless : defect (vanishing points) proof.locked = 0
-    · left
-      have carries := accepted.carries distinct nonzero nonunit
-      exact ⟨correct_of_defect (vanishing_eval points) carries flawless, Circuit.matches_publics hidden⟩
+    · have carries := accepted.carries distinct nonzero nonunit
+      exact Or.inl ⟨correct_of_defect (vanishing_eval points) carries flawless, Circuit.matches_publics hidden⟩
     · exact Or.inr ((Polynomial.mem_roots flawless).mpr accepted.root)

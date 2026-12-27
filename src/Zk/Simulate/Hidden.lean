@@ -2,12 +2,12 @@ import Zk.Simulate.Count
 import Zk.Simulate.Zero
 
 variable
-  {F       : Type}
-  {G       : Type}
-  {H       : Type}
-  {Target  : Type}
-  {gates   : ℕ}
-  {wires   : ℕ}
+  {F        : Type}
+  {G        : Type}
+  {H        : Type}
+  {Target   : Type}
+  {gates    : ℕ}
+  {wires    : ℕ}
   [Field F]
   [AddCommGroup G]
   [AddCommGroup H]
@@ -15,12 +15,9 @@ variable
   [Module F G]
   [Module F H]
   [Module F Target]
-  {setup   : Setup F G H Target}
-  {hidden  : F}
-  {points  : Fin gates → F}
-  {circuit : Circuit F gates wires}
-  {blocks  : Circuit F gates wires → Blocks G H wires}
-  {weight  : Four F}
+  {board    : Board F G H Target gates wires}
+  {trapdoor : Trapdoor F}
+  {circuit  : Circuit F gates wires}
 
 /-- Fiat–Shamir as a random oracle: the sampled point is one table's answer to the commits. -/
 def
@@ -31,43 +28,37 @@ def
   :=
     fun _ commits => table commits
 
-/-- The real proof for one hash table, one secret and one choice of masks. -/
+/-- Peggy's proof for one draw of a hash table and linear masks. -/
 noncomputable def
-  realProof
-    (setup   : Setup F G H Target)
-    (points  : Fin gates → F)
-    (blocks  : Circuit F gates wires → Blocks G H wires)
+  Board.drawn
+    (board   : Board F G H Target gates wires)
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)
-    (table   : Four G → F)
-    (masks   : Four (F × F))
+    (draw    : (Four G → F) × Four (F × F))
   :
     Proof F G G G
   :=
-    prove (snark setup points (oracle table) (bundleFrom blocks)) circuit secret fun label => linear (masks label)
+    board.prove (oracle draw.1) circuit secret fun label => linear (draw.2 label)
 
 open scoped Classical in
-/-- For one table, the real proofs and the simulated ones differ only where the table hits a blocked point. -/
+/-- For one table, real and simulated proofs differ only where the table hits a blocked point. -/
 theorem
-  table_close
+  Board.close
     [Fintype F]
-    {secret    : Fin wires → F}
-    (outside   : (vanishing points).eval hidden ≠ 0)
-    (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
-    (distinct  : Function.Injective points)
-    (correct   : circuit.Satisfied secret)
-    (event     : Proof F G G G → Prop)
-    (table     : Four G → F)
+    {secret  : Fin wires → F}
+    (honest  : board.Honest trapdoor)
+    (correct : circuit.Satisfied secret)
+    (event   : Proof F G G G → Prop)
+    (table   : Four G → F)
   :
-    let share := (blocks circuit).opened circuit
     let commitsOf := fun masks : Four (F × F) =>
-      (encode points circuit secret fun label => linear (masks label)).map setup.commit
-    let real := (Finset.univ.filter fun masks => event (realProof setup points blocks circuit secret table masks)).card
-    let fake := (Finset.univ.filter fun view =>
-      event (simulate (setup.sealed 0) hidden weight points (oracle table) circuit share view)).card
-    let bad := (Finset.univ.filter fun masks => ¬ Clear hidden points (table (commitsOf masks))).card
-    real ≤ fake + bad ∧ fake ≤ real + bad
+      (encode board.points circuit secret fun label => linear (masks label)).map board.setup.commit
+    let fake := fun view => simulate (board.setup.sealed 0) trapdoor.hidden trapdoor.weight board.points
+      (oracle table) circuit ((board.blocks circuit).opened circuit) view
+    let real := (Finset.univ.filter fun masks => event (board.drawn circuit secret (table, masks))).card
+    let seen := (Finset.univ.filter fun view => event (fake view)).card
+    let bad := (Finset.univ.filter fun masks => ¬ Clear trapdoor.hidden board.points (table (commitsOf masks))).card
+    real ≤ seen + bad ∧ seen ≤ real + bad
   :=
-    shifted_card (view (base := setup.sealed 0) (oracle table) circuit secret outside) _ _ _
-      (fun masks clear => simulated trusted published distinct correct masks clear) event
+    shifted_card (view (base := board.setup.sealed 0) (oracle table) circuit secret honest.outside) _ _ _
+      (fun masks clear => Board.simulated honest correct masks clear) event

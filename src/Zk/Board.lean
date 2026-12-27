@@ -1,4 +1,7 @@
-import Zk.Simulate.Hidden
+import Zk.Accepts
+import Zk.Bundle
+import Zk.Prove
+import Zk.Snark
 
 /-- The toxic waste: the hidden point and the three weights. -/
 structure
@@ -82,15 +85,3 @@ def
     Prop
   :=
     _root_.Accepts sample board.setup.Verify (Tethered board.setup board.blocks) (vanishing board.points) circuit proof
-
-/-- Peggy's proof when the hash is a random table and the masks are linear. -/
-noncomputable def
-  Board.drawn
-    (board   : Board F G H Target gates wires)
-    (circuit : Circuit F gates wires)
-    (secret  : Fin wires → F)
-    (draw    : (Four G → F) × Four (F × F))
-  :
-    Proof F G G G
-  :=
-    realProof board.setup board.points board.blocks circuit secret draw.1 draw.2

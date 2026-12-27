@@ -1,3 +1,4 @@
+import Zk.Board
 import Zk.Bundle.Complete
 
 variable
@@ -17,17 +18,13 @@ variable
 
 /-- Honest bundles pass Victor's check. -/
 theorem
-  bundles
-    {setup     : Setup F G H Target}
-    {hidden    : F}
-    {points    : Fin gates → F}
-    {sample    : Circuit F gates wires → Four G → F}
-    {blocks    : Circuit F gates wires → Blocks G H wires}
-    {weight    : Four F}
-    (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
+  Board.bundles
+    {board    : Board F G H Target gates wires}
+    {trapdoor : Trapdoor F}
+    {sample   : Circuit F gates wires → Four G → F}
+    (honest   : board.Honest trapdoor)
   :
-    Bundles (snark setup points sample (bundleFrom blocks)) (Tethered setup blocks)
+    Bundles (snark board.setup board.points sample (bundleFrom board.blocks)) (Tethered board.setup board.blocks)
   :=
     by
     intro circuit secret masks satisfied
@@ -36,33 +33,27 @@ theorem
       bundle_opened satisfied.2,
       snark,
       Four.map,
-      commit_eq trusted,
-      bundle_value (published circuit),
-      (published circuit).weighted,
+      commit_eq honest.trusted,
+      bundle_value (honest.published circuit),
+      (honest.published circuit).weighted,
       map_smul,
       LinearMap.smul_apply,
       smul_smul
     ]
     module
 
-/-- The whole concrete SNARK, bundles included, always accepts an honest Peggy. -/
+/-- Completeness: an honest Peggy always convinces Victor. -/
 theorem
-  snark_complete'
-    {setup     : Setup F G H Target}
-    {hidden    : F}
-    {points    : Fin gates → F}
-    {sample    : Circuit F gates wires → Four G → F}
-    {blocks    : Circuit F gates wires → Blocks G H wires}
-    {weight    : Four F}
-    {circuit   : Circuit F gates wires}
-    {secret    : Fin wires → F}
-    {masks     : Four (Polynomial F)}
-    (trusted   : setup.Trusted hidden)
-    (published : ∀ circuit, (blocks circuit).Trusted (setup.sealed 0) setup.paired hidden weight points circuit)
-    (distinct  : Function.Injective points)
-    (correct   : circuit.Satisfied secret)
+  Board.complete
+    {board    : Board F G H Target gates wires}
+    {trapdoor : Trapdoor F}
+    {sample   : Circuit F gates wires → Four G → F}
+    {circuit  : Circuit F gates wires}
+    {secret   : Fin wires → F}
+    (honest   : board.Honest trapdoor)
+    (correct  : circuit.Satisfied secret)
+    (masks    : Four (Polynomial F))
   :
-    let toolkit := snark setup points sample (bundleFrom blocks)
-    Accepts sample setup.Verify (Tethered setup blocks) (vanishing points) circuit (prove toolkit circuit secret masks)
+    board.Accepts sample circuit (board.prove sample circuit secret masks)
   :=
-    snark_complete trusted distinct (bundles trusted published) correct
+    snark_complete honest.trusted honest.distinct (Board.bundles honest) correct

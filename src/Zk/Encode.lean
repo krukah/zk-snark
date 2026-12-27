@@ -1,6 +1,6 @@
 import Mathlib.LinearAlgebra.Lagrange
 import Zk.Laws
-import Zk.Linking
+import Zk.Carries
 
 variable
   {F     : Type}

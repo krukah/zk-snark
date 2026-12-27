@@ -2,6 +2,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Logic.Equiv.Fin.Basic
 import Style
+import Zk.Odds
 
 variable
   {F : Type}
@@ -116,3 +117,21 @@ theorem
       _ ≤ ∑ _index : Fin N, d * Fintype.card (Fin N → F) :=
         Finset.sum_le_sum fun index _ => attempt_card index (attempt index) (nonzero index) (bounded index)
       _ = N * d * Fintype.card (Fin N → F) := by simp [mul_assoc]
+
+omit [DecidableEq F] in
+/-- A lucky point is rare: `N` attempts of degree `d` find a root with chance at most `N d / |F|`. -/
+theorem
+  lucky
+    {N       : ℕ}
+    {d       : ℕ}
+    (attempt : (index : Fin N) → ({other // other ≠ index} → F) → Polynomial F)
+    (nonzero : ∀ index rest, attempt index rest ≠ 0)
+    (bounded : ∀ index rest, (attempt index rest).natDegree ≤ d)
+  :
+    chance (fun table : Fin N → F => ∃ index, (attempt index fun other => table other).IsRoot (table index)) ≤
+      (N * d : ℕ) / Fintype.card F
+  :=
+    by
+    classical
+    refine chance_le_share Fintype.card_pos ?_
+    convert grinding attempt nonzero bounded

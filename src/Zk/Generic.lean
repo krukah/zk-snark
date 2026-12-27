@@ -1,4 +1,4 @@
-import Zk.Algebraic.Public
+import Zk.Algebraic
 
 variable
   {F     : Type}

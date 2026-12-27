@@ -1,3 +1,4 @@
+import Zk.Circuit.Public
 import Zk.Encode
 import Zk.Simulate
 
@@ -30,23 +31,6 @@ noncomputable def
   :=
     ∑ index, Polynomial.C (built.wire index) * column points (fun gate => circuit.feeds label gate index) +
       built.masks label * vanishing points
-
-/-- The tether holds as an identity in the hidden point and in every choice of the three weights. -/
-def
-  Algebraic.Symbolic
-    (built   : Algebraic F wires)
-    (points  : Fin gates → F)
-    (circuit : Circuit F gates wires)
-    (locked  : Four (Polynomial F))
-  :
-    Prop
-  :=
-    let part := built.part points circuit
-    ∀ weight : Four F,
-      Polynomial.C (weight .a) * part .a + Polynomial.C (weight .b) * part .b +
-        Polynomial.C (weight .c) * part .c + built.free =
-      Polynomial.C (weight .a) * locked .a + Polynomial.C (weight .b) * locked .b +
-        Polynomial.C (weight .c) * locked .c
 
 /-- Interpolation is linear, as polynomials. -/
 theorem
@@ -81,3 +65,23 @@ theorem
   :=
     by
     rw [Algebraic.part, masked, column_split]
+
+/-- Peggy never sees the public wires' blocks, so what she builds puts nothing on them. -/
+def
+  Algebraic.Private
+    (built   : Algebraic F wires)
+    (circuit : Circuit F gates wires)
+  :
+    Prop
+  :=
+    ∀ index, (circuit.stated index).isSome → built.wire index = 0
+
+/-- What Peggy built with Victor's public share folded in, as Victor's check sees it. -/
+def
+  Algebraic.folded
+    (built   : Algebraic F wires)
+    (circuit : Circuit F gates wires)
+  :
+    Algebraic F wires
+  :=
+    { built with wire := built.wire + circuit.publics }
