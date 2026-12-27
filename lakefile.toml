@@ -1,0 +1,31 @@
+name = "zk"
+version = "0.1.0"
+defaultTargets = ["Zk"]
+allowNonModules = true
+srcDir = "src"
+# Shares mccfr's packages: one Mathlib, already fetched and built.
+packagesDir = "../mccfr/.lake/packages"
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false
+weak.linter.style.whitespace = false
+weak.linter.style.longLine.maxLineLength = 120
+# The allowlist is tuned to mccfr's own vocabulary.
+weak.linter.allowlist = false
+maxSynthPendingDepth = 3
+
+# For the `Style` linters.
+[[require]]
+name = "mccfr"
+path = "../mccfr"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Zk"
