@@ -1,3 +1,4 @@
+import Zk.Circuit.Public
 import Zk.Encode
 import Zk.Kzg
 
@@ -43,9 +44,9 @@ structure
       (weight label * hidden ^ power * (vanishing points).eval hidden) • base
     weighted : ∀ label, blocks.weighted label = weight label • base
 
-/-- Peggy's bundle: mix the wire blocks with the secret and the mask blocks with the masks. -/
+/-- Mix the wire blocks with one vector and the mask blocks with the masks. -/
 def
-  bundleFrom
+  bundleWith
     (blocks  : Circuit F gates wires → Blocks G wires)
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)
@@ -56,7 +57,29 @@ def
     let mixed := fun label => (masks label).sum fun power weight => weight • (blocks circuit).mask label power
     ∑ index, secret index • (blocks circuit).wire index + mixed .a + mixed .b + mixed .c
 
-/-- Victor's check: the bundle matches the three commits under the sealed weights. -/
+/-- Peggy's bundle mixes only the private wires; Victor adds the public ones himself. -/
+def
+  bundleFrom
+    (blocks  : Circuit F gates wires → Blocks G wires)
+    (circuit : Circuit F gates wires)
+    (secret  : Fin wires → F)
+    (masks   : Four (Polynomial F))
+  :
+    G
+  :=
+    bundleWith blocks circuit (circuit.privates secret) masks
+
+/-- Victor's share of the bundle: the wire blocks mixed with the public values. -/
+def
+  Blocks.opened
+    (blocks  : Blocks G wires)
+    (circuit : Circuit F gates wires)
+  :
+    G
+  :=
+    ∑ index, circuit.publics index • blocks.wire index
+
+/-- Victor's check: the bundle, with the public values folded in, matches the three commits under the sealed weights. -/
 def
   Tethered
     (setup   : Setup F G Target)
@@ -67,7 +90,7 @@ def
   :
     Prop
   :=
-    setup.pairing bundled (setup.sealed 0) =
+    setup.pairing (bundled + (blocks circuit).opened circuit) (setup.sealed 0) =
       setup.pairing (commits .a) ((blocks circuit).weighted .a) +
       setup.pairing (commits .b) ((blocks circuit).weighted .b) +
       setup.pairing (commits .c) ((blocks circuit).weighted .c)

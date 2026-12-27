@@ -32,7 +32,7 @@ theorem
     (masks     : Four (F × F))
   :
     prove (snark setup points sample (bundleFrom blocks)) circuit secret (fun label => linear (masks label)) =
-      simulate (setup.sealed 0) hidden weight points sample circuit
+      simulate (setup.sealed 0) hidden weight points sample circuit ((blocks circuit).opened circuit)
         (view (base := setup.sealed 0) secret outside avoids masks)
   :=
     by
@@ -47,6 +47,7 @@ theorem
     · exact funext atPoint
     · exact funext fun label => (reveal_value trusted (avoids _).1 (encoded label)).trans (by rw [atHidden, atPoint])
     · rw [
+        eq_sub_of_add_eq (bundle_opened correct.2 _),
         bundle_value (published circuit),
         atHidden,
         atHidden,

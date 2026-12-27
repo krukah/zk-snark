@@ -5,6 +5,7 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 | Module | Holds |
 |---|---|
 | `Zk.Circuit` | the public matrices `L`, `R`, `O`, the public values, and what satisfies them |
+| `Zk.Circuit.Public` | a secret split into its public values and its private part |
 | `Zk.Label` | the names of the four polynomials |
 | `Zk.Four` | one item for each label, as an applicative functor |
 | `Zk.Proof` | the message Peggy sends Victor |
@@ -29,7 +30,7 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 | `Zk.Game.Advantage` | the solver wins on at least as many hidden points as the breaker |
 | `Zk.Encode.Degree` | every encoded polynomial has degree at most `gates + 2` with linear masks |
 | `Zk.Capped` | a commit that reads only the first `cap + 1` sealed powers, equal to the full one under the cap |
-| `Zk.Bundle` | the concrete bundle: published blocks, how Peggy mixes them, and Victor's pairing check |
+| `Zk.Bundle` | the concrete bundle: published blocks, Peggy's private mix, Victor's public share, and his pairing check |
 | `Zk.Bundle.Complete` | the honest bundle's value in the exponent |
 | `Zk.Bundle.Snark` | honest bundles pass, and the whole concrete SNARK is complete with no assumed laws |
 | `Zk.Shear` | affine bijections of the field, and shears of pairs |
@@ -42,6 +43,7 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 | `Zk.Simulate.Hidden` | zero-knowledge: proofs of any two secrets are distributed alike |
 | `Zk.Algebraic` | an algebraic Peggy's bundle, as coefficients on the published blocks |
 | `Zk.Algebraic.Knowledge` | the extractor reads the secret off those coefficients |
+| `Zk.Algebraic.Public` | with Victor's public share folded in, the extracted secret satisfies the whole circuit |
 
 ## What is proved, and what is assumed
 
@@ -53,6 +55,6 @@ A KZG-based SNARK written as Lean types, built up one lesson at a time.
 - **Zero-knowledge** (`zero_knowledge`). With linear masks drawn uniformly, a proof lands in any set of proofs equally often for any two satisfying secrets. The proof builds a simulator from the trapdoor and a bijection from masks to its random values. It assumes that the hidden point is not a gate point and that the sampled point avoids the hidden point and every gate (`Avoids`). A real hash meets `Avoids` only with high probability.
 - **Knowledge** (`knowledge`, `extract_knowledge`). If Peggy is algebraic, she builds her bundle from the published blocks, and the coefficients she uses are the secret. This needs the tether to hold as an identity in the hidden point and the weights (`Symbolic`). That step is the algebraic group model's assumption, not a proof. Two limits:
   - The model gives Peggy no use of the weighted blocks in her bundle. With a symmetric pairing she could add a constant to `A` that way. Pinocchio closes this by publishing the weighted blocks only in the second group.
-  - The extracted secret is proved `Correct`, not `Matches`: Victor does not yet fold the public values into his check.
+- **Public values.** Peggy's bundle mixes only the private wires. Victor adds the public wires' share himself (`Blocks.opened`), so the extracted secret agrees with the public values (`extract_satisfied`). This assumes Peggy puts nothing on the public wires' blocks (`Private`), as in Pinocchio, where those blocks are in Victor's key only.
 
 `lake build` needs `../mccfr` beside this folder, for its Mathlib and its `Style` linters.

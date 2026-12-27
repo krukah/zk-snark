@@ -57,7 +57,7 @@ def
       | .h => (values .a * values .b - values .c) / vanish
       | label => values label
 
-/-- The simulator: it gets random values, never the secret, and uses the trapdoor `hidden` and `weight`. -/
+/-- The simulator: it gets random values and Victor's public share, never the secret, and uses the trapdoor. -/
 noncomputable def
   simulate
     (base    : G)
@@ -66,6 +66,7 @@ noncomputable def
     (points  : Fin gates → F)
     (sample  : Circuit F gates wires → Four G → F)
     (circuit : Circuit F gates wires)
+    (share   : G)
     (view    : Four F × Four F)
   :
     Proof F G G G
@@ -75,5 +76,5 @@ noncomputable def
     let sampled := sample circuit commits
     let scalars := completed ((vanishing points).eval sampled) view.2
     let reveals := fun label => ((opened label - scalars label) / (hidden - sampled)) • base
-    let bundled := (weight .a * view.1 .a + weight .b * view.1 .b + weight .c * view.1 .c) • base
+    let bundled := (weight .a * view.1 .a + weight .b * view.1 .b + weight .c * view.1 .c) • base - share
     { commits, scalars, reveals, bundled }

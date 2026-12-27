@@ -27,9 +27,10 @@ theorem
     Bundles (snark setup points sample (bundleFrom blocks)) (Tethered setup blocks)
   :=
     by
-    intro circuit secret masks _
+    intro circuit secret masks satisfied
     simp only [
       Tethered,
+      bundle_opened satisfied.2,
       snark,
       Four.map,
       commit_eq trusted,

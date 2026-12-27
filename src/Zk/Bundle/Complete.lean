@@ -53,13 +53,13 @@ theorem
     (masks   : Four (Polynomial F))
   :
     let encoded := encode points circuit secret masks
-    bundleFrom blocks circuit secret masks =
+    bundleWith blocks circuit secret masks =
       (weight .a * (encoded .a).eval hidden + weight .b * (encoded .b).eval hidden +
         weight .c * (encoded .c).eval hidden) • base
   :=
     by
     simp only [
-      bundleFrom,
+      bundleWith,
       trusted.wire,
       trusted.mask
     ]
@@ -85,3 +85,26 @@ theorem
       weighted_sum
     ]
     ring
+
+/-- With the public values folded back in, Peggy's bundle mixes the whole secret. -/
+theorem
+  bundle_opened
+    {blocks   : Circuit F gates wires → Blocks G wires}
+    {circuit  : Circuit F gates wires}
+    {secret   : Fin wires → F}
+    (matching : circuit.Matches secret)
+    (masks    : Four (Polynomial F))
+  :
+    bundleFrom blocks circuit secret masks + (blocks circuit).opened circuit = bundleWith blocks circuit secret masks
+  :=
+    by
+    conv_rhs => rw [← matching.split]
+    simp only [
+      bundleFrom,
+      bundleWith,
+      Blocks.opened,
+      Pi.add_apply,
+      add_smul,
+      Finset.sum_add_distrib
+    ]
+    abel

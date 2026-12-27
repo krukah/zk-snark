@@ -34,9 +34,11 @@ theorem
     (event     : Proof F G G G → Prop)
   :
     let toolkit := snark setup points sample (bundleFrom blocks)
+    let share := (blocks circuit).opened circuit
     (Finset.univ.filter fun masks : Four (F × F) =>
         event (prove toolkit circuit secret fun label => linear (masks label))).card
-      = (Finset.univ.filter fun view => event (simulate (setup.sealed 0) hidden weight points sample circuit view)).card
+      = (Finset.univ.filter fun view =>
+        event (simulate (setup.sealed 0) hidden weight points sample circuit share view)).card
   :=
     Finset.card_equiv (view (base := setup.sealed 0) secret outside avoids) fun masks => by
       simp only [

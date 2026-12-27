@@ -1,12 +1,14 @@
 import Zk.Accepts
 import Zk.Algebraic
 import Zk.Algebraic.Knowledge
+import Zk.Algebraic.Public
 import Zk.Bundle
 import Zk.Bundle.Complete
 import Zk.Bundle.Snark
 import Zk.Capped
 import Zk.Chance
 import Zk.Circuit
+import Zk.Circuit.Public
 import Zk.Complete
 import Zk.Defect
 import Zk.Encode
