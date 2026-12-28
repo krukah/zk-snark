@@ -29,11 +29,20 @@ structure
 /-- Both openings pass, for different values. -/
 def
   Breach.Breaks
-    (setup  : Setup F G H Target)
     (breach : Breach F G)
+    (setup  : Setup F G H Target)
   :
     Prop
   :=
     breach.lower ≠ breach.upper ∧
     setup.Verify breach.point breach.commit breach.lower breach.first ∧
     setup.Verify breach.point breach.commit breach.upper breach.second
+
+/-- The strong Diffie–Hellman answer a breach gives away, from public data alone. -/
+def
+  Breach.answer
+    (breach : Breach F G)
+  :
+    F × G
+  :=
+    (breach.point, (breach.upper - breach.lower)⁻¹ • (breach.first - breach.second))

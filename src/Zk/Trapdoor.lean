@@ -1,4 +1,4 @@
-import Zk.Four
+import Zk.Port
 
 /-- The toxic waste: the hidden point and the three weights. -/
 structure
@@ -6,4 +6,4 @@ structure
     (F : Type)
   where
     hidden : F
-    weight : Four F
+    weight : Three F

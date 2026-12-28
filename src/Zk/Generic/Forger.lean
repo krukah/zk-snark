@@ -1,4 +1,3 @@
-import Zk.Encode.Degree
 import Zk.Generic.Sound
 import Zk.Grind
 
@@ -50,7 +49,7 @@ def
 
 open Classical in
 /-- Each query's flaw, or a nonzero constant once the flaw vanishes. -/
-noncomputable def
+private noncomputable def
   Forger.grind
     (forger : Forger F points circuit N cap)
   :
@@ -65,10 +64,10 @@ noncomputable def
     bounded := fun index rest => by
       split_ifs
       · simp
-      · exact defect_degree (forger.capped index rest) (vanishing_degree points).le
+      · exact defect_degree (forger.capped index rest) (by simp)
 
 /-- A forged table is a lucky one: the forging query's answer is a root of its flaw. -/
-theorem
+private theorem
   Forger.lucky
     {forger   : Forger F points circuit N cap}
     {table    : Fin N → F}
@@ -95,4 +94,4 @@ theorem
   :
     chance forger.Forged ≤ (N * (2 * cap + gates) : ℕ) / Fintype.card F
   :=
-    (chance_le_of_imp fun _ => Forger.lucky distinct wide).trans forger.grind.rare
+    (chance_mono fun _ => Forger.lucky distinct wide).trans forger.grind.rare

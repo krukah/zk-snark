@@ -1,38 +1,46 @@
 import Mathlib.Data.Matrix.Mul
-import Style
+import Zk.Port
 
-/-- Public wiring: how much each wire feeds into each gate, and the values everyone knows. -/
+variable
+  {F     : Type}
+  {gates : ℕ}
+  {wires : ℕ}
+
+/-- Public wiring: how much each wire feeds into each port of each gate, and the values everyone knows. -/
 structure
   Circuit
     (F     : Type)
     (gates : ℕ)
     (wires : ℕ)
   where
-    left   : Matrix (Fin gates) (Fin wires) F
-    right  : Matrix (Fin gates) (Fin wires) F
-    output : Matrix (Fin gates) (Fin wires) F
+    feeds  : Three (Matrix (Fin gates) (Fin wires) F)
     stated : Fin wires → Option F
+
+/-- What a secret puts on each port of each gate. -/
+def
+  Circuit.loads
+    [Field F]
+    (circuit : Circuit F gates wires)
+    (secret  : Fin wires → F)
+  :
+    Three (Fin gates → F)
+  :=
+    fun port => (circuit.feeds port).mulVec secret
 
 /-- At each gate, the left input times the right input is the output. -/
 def
   Circuit.Correct
-    {F       : Type}
-    {gates   : ℕ}
-    {wires   : ℕ}
     [Field F]
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)
   :
     Prop
   :=
-    circuit.left.mulVec secret * circuit.right.mulVec secret = circuit.output.mulVec secret
+    circuit.loads secret .a * circuit.loads secret .b = circuit.loads secret .c
 
 /-- Each wire with a publicly stated value carries that value. -/
 def
   Circuit.Matches
-    {F       : Type}
-    {gates   : ℕ}
-    {wires   : ℕ}
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)
   :
@@ -43,9 +51,6 @@ def
 /-- The secret passes each gate and agrees with the public values. -/
 def
   Circuit.Satisfied
-    {F       : Type}
-    {gates   : ℕ}
-    {wires   : ℕ}
     [Field F]
     (circuit : Circuit F gates wires)
     (secret  : Fin wires → F)

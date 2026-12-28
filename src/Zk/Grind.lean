@@ -1,5 +1,4 @@
-import Zk.Chance
-import Zk.Odds
+import Zk.Oracle
 
 variable
   {F : Type}
@@ -40,7 +39,6 @@ theorem
     chance grind.Lucky ≤ (N * d : ℕ) / Fintype.card F
   :=
     by
-    classical
-    refine chance_le_share Fintype.card_pos ?_
-    unfold Grind.Lucky
-    convert grinding grind.attempt grind.nonzero grind.bounded
+    rw [Nat.cast_mul, mul_div_assoc]
+    exact chance_exists_le N _ fun index =>
+      chance_root_le index (grind.attempt index) (grind.nonzero index) (grind.bounded index)

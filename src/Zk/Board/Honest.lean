@@ -1,5 +1,6 @@
+import Zk.Blocks.Trusted
 import Zk.Board
-import Zk.Trapdoor
+import Zk.Setup.Trusted
 
 variable
   {F      : Type}
@@ -26,6 +27,6 @@ structure
   where
     trusted   : board.setup.Trusted trapdoor.hidden
     published : ∀ circuit, (board.blocks circuit).Trusted
-      (board.setup.sealed 0) board.setup.paired trapdoor.hidden trapdoor.weight board.points circuit
+      (board.setup.sealed 0) board.setup.paired trapdoor board.points circuit
     distinct  : Function.Injective board.points
     outside   : (vanishing board.points).eval trapdoor.hidden ≠ 0

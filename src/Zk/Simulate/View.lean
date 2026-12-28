@@ -1,139 +1,148 @@
-import Zk.Shear
-import Zk.Simulate
+import Mathlib.Logic.Equiv.Prod
+import Mathlib.Tactic.FieldSimp
+import Zk.Port
+import Zk.Simulate.Clear
 
 variable
-  {F     : Type}
-  {G     : Type}
-  {gates : ℕ}
-  {wires : ℕ}
+  {F      : Type}
+  {gates  : ℕ}
   [Field F]
-  [AddCommGroup G]
-  [Module F G]
+  {hidden : F}
+  {points : Fin gates → F}
 
-/-- Where Fiat–Shamir lands for the values the simulator opens at the hidden point. -/
-noncomputable def
-  pointOf
-    (base    : G)
-    (hidden  : F)
-    (points  : Fin gates → F)
-    (sample  : Circuit F gates wires → Four G → F)
-    (circuit : Circuit F gates wires)
-    (opened  : Four F)
+/-- Scale by a nonzero slope, then shift: a bijection of the field. -/
+private def
+  affine
+    (slope : Fˣ)
+    (shift : F)
   :
-    F
+    F ≃ F
   :=
-    sample circuit fun label => completed ((vanishing points).eval hidden) opened label • base
+    slope.mulLeft.trans (Equiv.addLeft shift)
 
-/-- A sampled point is clear when it misses the hidden point and every gate. -/
-def
-  Clear
-    (hidden : F)
-    (points : Fin gates → F)
-    (point  : F)
+open scoped Classical in
+/-- A number as a slope, with one in place of zero. -/
+private noncomputable def
+  slopeOf
+    (value : F)
   :
-    Prop
+    Fˣ
   :=
-    point ≠ hidden ∧ (vanishing points).eval point ≠ 0
+    if nonzero : value ≠ 0 then Units.mk0 value nonzero else 1
 
-variable
-  {base    : G}
-  {hidden  : F}
-  {points  : Fin gates → F}
-  {sample  : Circuit F gates wires → Four G → F}
-  {circuit : Circuit F gates wires}
-
-open Classical in
-/-- The second step's slope at a point: the real one when the point is clear, else one. -/
-noncomputable def
-  slopeAt
-    (hidden : F)
-    (points : Fin gates → F)
-    (point  : F)
-  :
-    F
-  :=
-    if (point - hidden) * (vanishing points).eval point = 0 then 1 else (point - hidden) * (vanishing points).eval point
-
-/-- The fallback keeps every slope nonzero. -/
-theorem
-  slopeAt_ne_zero
-    (point : F)
-  :
-    slopeAt hidden points point ≠ 0
-  :=
-    by
-    unfold slopeAt
-    split_ifs with flat
-    · exact one_ne_zero
-    · exact flat
-
-/-- At a clear point, the slope is the real one. -/
-theorem
+/-- At a clear point, the second step's slope is the real one. -/
+private theorem
   Clear.slope
     {point : F}
     (clear : Clear hidden points point)
   :
-    slopeAt hidden points point = (point - hidden) * (vanishing points).eval point
+    (slopeOf ((pitfalls hidden points).eval point) : F) = (point - hidden) * (vanishing points).eval point
   :=
     by
-    simp [slopeAt, sub_ne_zero.mpr clear.1, clear.2]
+    rw [slopeOf, dite_eq_left (id clear : (pitfalls hidden points).eval point ≠ 0), Units.val_mk0, pitfalls]
+    simp only [
+      Polynomial.eval_mul,
+      Polynomial.eval_sub,
+      Polynomial.eval_X,
+      Polynomial.eval_C
+    ]
 
-/-- Real masks to the simulator's random values: first the values at the hidden point, then at the sampled one. -/
+/-- For any `values`, the masks' coefficients and what they open are one to one: first the masked columns' values at the
+hidden point, then their values at the point sampled from those. -/
 noncomputable def
   view
-    (sample  : Circuit F gates wires → Four G → F)
-    (circuit : Circuit F gates wires)
-    (secret  : Fin wires → F)
+    (values  : Three (Fin gates → F))
+    (sample  : Three F → F)
     (outside : (vanishing points).eval hidden ≠ 0)
   :
-    Four (F × F) ≃ Four F × Four F
+    Three (F × F) ≃ Three F × Three F
   :=
-    let opened := fun label => (columnOf points circuit secret label).eval hidden
-    let first := fun label =>
-      shear fun second : F =>
-        affine ((vanishing points).eval hidden) (opened label + second * hidden * (vanishing points).eval hidden)
-          outside
-    let second := fun values : Four F => fun label : Label =>
-      let point := pointOf base hidden points sample circuit values
-      affine (slopeAt hidden points point)
-        ((columnOf points circuit secret label).eval point +
-          (values label - opened label) / (vanishing points).eval hidden * (vanishing points).eval point)
-        (slopeAt_ne_zero point)
+    let vanish := fun point => (vanishing points).eval point
+    let plain := fun port point => (column points (values port)).eval point
+    let first := fun port => (Equiv.prodComm F F).trans ((Equiv.prodShear (Equiv.refl F) fun second =>
+      affine (Units.mk0 _ outside) (plain port hidden + second * hidden * vanish hidden)).trans (Equiv.prodComm F F))
+    let second := fun opened port =>
+      let point := sample opened
+      affine (slopeOf ((pitfalls hidden points).eval point))
+        (plain port point + (opened port - plain port hidden) / vanish hidden * vanish point)
     ((Equiv.piCongrRight first).trans (Equiv.arrowProdEquivProdArrow _ _ _)).trans
-      (Equiv.prodShear (Equiv.refl _) fun values => Equiv.piCongrRight (second values))
+      (Equiv.prodShear (Equiv.refl _) fun opened => Equiv.piCongrRight (second opened))
 
-/-- The first half of the view, spelled out. -/
-theorem
-  view_fst
-    (sample  : Circuit F gates wires → Four G → F)
-    (circuit : Circuit F gates wires)
-    (secret  : Fin wires → F)
-    (outside : (vanishing points).eval hidden ≠ 0)
-    (masks   : Four (F × F))
-    (label   : Label)
+/-- A linearly masked column, evaluated. -/
+private theorem
+  masked_linear
+    (values : Fin gates → F)
+    (mask   : F × F)
+    (point  : F)
   :
-    (view (base := base) sample circuit secret outside masks).1 label =
-      (columnOf points circuit secret label).eval hidden + (masks label).2 * hidden * (vanishing points).eval hidden +
-        (vanishing points).eval hidden * (masks label).1
+    (masked points values (linear mask)).eval point =
+      (column points values).eval point + (mask.1 + mask.2 * point) * (vanishing points).eval point
   :=
-    rfl
+    by
+    simp only [
+      masked,
+      linear,
+      Polynomial.eval_add,
+      Polynomial.eval_mul,
+      Polynomial.eval_C,
+      Polynomial.eval_X
+    ]
+
+/-- The first half of the view is the masked values at the hidden point. -/
+theorem
+  view_hidden
+    (values  : Three (Fin gates → F))
+    (sample  : Three F → F)
+    (outside : (vanishing points).eval hidden ≠ 0)
+    (masks   : Three (F × F))
+    (port    : Port)
+  :
+    (view values sample outside masks).1 port = (masked points (values port) (linear (masks port))).eval hidden
+  :=
+    by
+    rw [masked_linear]
+    change _ + (masks port).2 * hidden * _ + (vanishing points).eval hidden * (masks port).1 = _
+    ring
 
 /-- The second half of the view, spelled out. -/
-theorem
+private theorem
   view_snd
-    (sample  : Circuit F gates wires → Four G → F)
-    (circuit : Circuit F gates wires)
-    (secret  : Fin wires → F)
+    (values  : Three (Fin gates → F))
+    (sample  : Three F → F)
     (outside : (vanishing points).eval hidden ≠ 0)
-    (masks   : Four (F × F))
-    (label   : Label)
+    (masks   : Three (F × F))
+    (port    : Port)
   :
-    let values := (view (base := base) sample circuit secret outside masks).1
-    let point := pointOf base hidden points sample circuit values
-    (view (base := base) sample circuit secret outside masks).2 label =
-      (columnOf points circuit secret label).eval point +
-        (values label - (columnOf points circuit secret label).eval hidden) / (vanishing points).eval hidden *
+    let opened := (view values sample outside masks).1
+    let point := sample opened
+    (view values sample outside masks).2 port =
+      (column points (values port)).eval point +
+        (opened port - (column points (values port)).eval hidden) / (vanishing points).eval hidden *
           (vanishing points).eval point +
-        slopeAt hidden points point * (masks label).2
+        slopeOf ((pitfalls hidden points).eval point) * (masks port).2
   :=
     rfl
+
+/-- At a clear point, the second half of the view is the masked values at the sampled point. -/
+theorem
+  view_sampled
+    {values  : Three (Fin gates → F)}
+    {sample  : Three F → F}
+    {outside : (vanishing points).eval hidden ≠ 0}
+    {masks   : Three (F × F)}
+    (clear   : Clear hidden points (sample (view values sample outside masks).1))
+    (port    : Port)
+  :
+    (view values sample outside masks).2 port =
+      (masked points (values port) (linear (masks port))).eval (sample (view values sample outside masks).1)
+  :=
+    by
+    rw [
+      view_snd,
+      clear.slope,
+      view_hidden,
+      masked_linear,
+      masked_linear
+    ]
+    field_simp
+    ring
