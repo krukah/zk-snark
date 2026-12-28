@@ -1,80 +1,39 @@
-import Zk.Encode
-import Zk.Kzg
-import Zk.Proof
+import Zk.Board
+import Zk.Trapdoor
 
 variable
-  {F     : Type}
-  {G     : Type}
-  {gates : ℕ}
-  {wires : ℕ}
+  {F        : Type}
+  {G        : Type}
+  {H        : Type}
+  {Target   : Type}
+  {gates    : ℕ}
+  {wires    : ℕ}
   [Field F]
   [AddCommGroup G]
+  [AddCommGroup H]
+  [AddCommGroup Target]
   [Module F G]
+  [Module F H]
+  [Module F Target]
 
-/-- A mask with two random coefficients: `first + second * X`. -/
+/-- The simulator: from the trapdoor and random values for the ports at the hidden and the sampled point, a proof. It
+never sees a secret. -/
 noncomputable def
-  linear
-    (coefficients : F × F)
-  :
-    Polynomial F
-  :=
-    Polynomial.C coefficients.1 + Polynomial.C coefficients.2 * Polynomial.X
-
-/-- The matrix whose column feeds each label; `h` has none, so it reuses the output. -/
-def
-  Circuit.feeds
-    (circuit : Circuit F gates wires)
-  :
-    Label → Matrix (Fin gates) (Fin wires) F
-  :=
-    fun
-      | .a => circuit.left
-      | .b => circuit.right
-      | .c => circuit.output
-      | .h => circuit.output
-
-/-- The unmasked column of each label. -/
-noncomputable def
-  columnOf
-    (points  : Fin gates → F)
-    (circuit : Circuit F gates wires)
-    (secret  : Fin wires → F)
-    (label   : Label)
-  :
-    Polynomial F
-  :=
-    column points ((circuit.feeds label).mulVec secret)
-
-/-- Fill in the quotient's value from the other three, given the vanishing polynomial's value. -/
-def
-  completed
-    (vanish : F)
-    (values : Four F)
-  :
-    Four F
-  :=
-    fun
-      | .h => (values .a * values .b - values .c) / vanish
-      | label => values label
-
-/-- The simulator: it gets random values and Victor's public share, never the secret, and uses the trapdoor. -/
-noncomputable def
-  simulate
-    (base    : G)
-    (hidden  : F)
-    (weight  : Four F)
-    (points  : Fin gates → F)
-    (sample  : Circuit F gates wires → Four G → F)
-    (circuit : Circuit F gates wires)
-    (share   : G)
-    (view    : Four F × Four F)
+  Board.simulate
+    (board    : Board F G H Target gates wires)
+    (trapdoor : Trapdoor F)
+    (sample   : Circuit F gates wires → Four G → F)
+    (circuit  : Circuit F gates wires)
+    (view     : Three F × Three F)
   :
     Proof F G G G
   :=
-    let opened  := completed ((vanishing points).eval hidden) view.1
+    let base := board.setup.sealed 0
+    let vanish := fun point => (vanishing board.points).eval point
+    let opened := completed (vanish trapdoor.hidden) view.1
     let commits := fun label => opened label • base
     let sampled := sample circuit commits
-    let scalars := completed ((vanishing points).eval sampled) view.2
-    let reveals := fun label => ((opened label - scalars label) / (hidden - sampled)) • base
-    let bundled := (weight .a * view.1 .a + weight .b * view.1 .b + weight .c * view.1 .c) • base - share
+    let scalars := completed (vanish sampled) view.2
+    let reveals := fun label => ((opened label - scalars label) / (trapdoor.hidden - sampled)) • base
+    let bundled := (∑ port, trapdoor.weight port * view.1 port) • base - (board.blocks circuit).opened circuit
     { commits, scalars, reveals, bundled }

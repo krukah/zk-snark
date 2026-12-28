@@ -1,4 +1,4 @@
-import Zk.Four
+import Zk.Label
 
 /-- Everything Peggy sends to Victor. -/
 structure

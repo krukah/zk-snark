@@ -1,14 +1,10 @@
-import Mathlib.Data.Finset.Insert
-import Mathlib.Data.Fintype.Defs
-import Style
+import Zk.Port
 
-/-- The names of the four polynomials. -/
+/-- The names of the four polynomials: one for each port, and the quotient `h`. -/
 inductive
   Label
   where
-  | a
-  | b
-  | c
+  | of (port : Port)
   | h
   deriving DecidableEq
 
@@ -18,5 +14,14 @@ instance
   :
     Fintype Label
   where
-    elems    := {.a, .b, .c, .h}
-    complete := fun label => by cases label <;> decide
+    elems    := {.of .a, .of .b, .of .c, .h}
+    complete := fun label => by rcases label with (_ | _ | _) | _ <;> decide
+
+/-- One item for each label. -/
+abbrev
+  Four
+    (Item : Type)
+  :
+    Type
+  :=
+    Label → Item

@@ -27,3 +27,5 @@ jobs:
         uses: leanprover/lean-action@v1
         with:
           build-args: "--wfail"
+      - name: Every Module Is Linted
+        run: lake exe audit --linted Zk Zk

@@ -1,4 +1,4 @@
-import Zk.Kzg
+import Zk.Setup
 
 variable
   {F      : Type}
@@ -26,28 +26,28 @@ def
 
 /-- For a polynomial within the cap, the capped commit is the full commit. -/
 theorem
-  commitUpTo_eq
-    {setup   : Setup F G H Target}
+  Setup.commit_capped
+    (setup   : Setup F G H Target)
     {cap     : ℕ}
     {poly    : Polynomial F}
     (bounded : poly.natDegree ≤ cap)
   :
-    setup.commitUpTo cap poly = setup.commit poly
+    setup.commit poly = setup.commitUpTo cap poly
   :=
-    by
-    rw [Setup.commitUpTo, Setup.commit]
-    let mix := fun (power : ℕ) (weight : F) => weight • setup.sealed power
-    exact (Polynomial.sum_over_range' poly (f := mix) (fun power => zero_smul F (setup.sealed power)) (cap + 1)
-      (by omega)).symm
+    Polynomial.sum_over_range' poly (fun power => zero_smul F (setup.sealed power)) (cap + 1) (by omega)
 
-/-- A reveal's quotient stays within the cap of the polynomial it divides. -/
+/-- For a polynomial within the cap, so is what its reveal commits to. -/
 theorem
-  quotient_degree
-    (poly  : Polynomial F)
-    (point : F)
+  Setup.reveal_capped
+    (setup   : Setup F G H Target)
+    {cap     : ℕ}
+    {poly    : Polynomial F}
+    (bounded : poly.natDegree ≤ cap)
+    (point   : F)
   :
-    (poly /ₘ (Polynomial.X - Polynomial.C point)).natDegree ≤ poly.natDegree
+    setup.reveal point poly = setup.commitUpTo cap (poly /ₘ (Polynomial.X - Polynomial.C point))
   :=
     by
+    refine setup.commit_capped (le_trans ?_ bounded)
     rw [Polynomial.natDegree_divByMonic _ (Polynomial.monic_X_sub_C point)]
-    omega
+    exact Nat.sub_le _ _

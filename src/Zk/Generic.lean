@@ -1,23 +1,11 @@
 import Zk.Algebraic
+import Zk.Defect
 
 variable
   {F     : Type}
   {gates : ℕ}
   {wires : ℕ}
   [Field F]
-
-/-- A first-group element's discrete log, as a polynomial in the hidden point, for given weights. -/
-noncomputable def
-  Algebraic.value
-    (built   : Algebraic F wires)
-    (points  : Fin gates → F)
-    (circuit : Circuit F gates wires)
-    (weight  : Four F)
-  :
-    Polynomial F
-  :=
-    built.free + Polynomial.C (weight .a) * built.part points circuit .a +
-      Polynomial.C (weight .b) * built.part points circuit .b + Polynomial.C (weight .c) * built.part points circuit .c
 
 /-- Everything an algebraic Peggy sends: each group element as a mix of the first group's published elements. -/
 structure
@@ -49,3 +37,13 @@ noncomputable def
     Polynomial F
   :=
     defect (vanishing points) proof.locked
+
+/-- The secret the extractor reads off an algebraic proof: the bundle's wire coefficients, plus the public values. -/
+def
+  Generic.witness
+    (proof   : Generic F wires)
+    (circuit : Circuit F gates wires)
+  :
+    Fin wires → F
+  :=
+    (proof.bundled.folded circuit).wire

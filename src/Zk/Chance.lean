@@ -1,118 +1,132 @@
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Density
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import Style
 
 variable
-  {F : Type}
-  [Field F]
-  [Fintype F]
-  [DecidableEq F]
+  {Outcome : Type}
+  {Image   : Type}
+  [Fintype Outcome]
+  [Fintype Image]
 
-/-- A nonzero polynomial vanishes at no more points than its degree. -/
-theorem
-  roots_card
-    {poly    : Polynomial F}
-    (nonzero : poly ≠ 0)
+open scoped Classical in
+/-- The chance of an event when the outcome is drawn uniformly. -/
+noncomputable def
+  chance
+    (event : Outcome → Prop)
   :
-    (Finset.univ.filter poly.IsRoot).card ≤ poly.natDegree
+    ℚ
+  :=
+    (Finset.univ.filter event).dens
+
+/-- An event implied by another has at least its chance. -/
+theorem
+  chance_mono
+    {event   : Outcome → Prop}
+    {other   : Outcome → Prop}
+    (implies : ∀ outcome, event outcome → other outcome)
+  :
+    chance event ≤ chance other
   :=
     by
+    classical
+    exact NNRat.cast_le.mpr (Finset.dens_le_dens (Finset.monotone_filter_right _ fun outcome _ => implies outcome))
+
+/-- One of two events happens with at most the sum of their chances. -/
+theorem
+  chance_or_le
+    (event : Outcome → Prop)
+    (other : Outcome → Prop)
+  :
+    chance (fun outcome => event outcome ∨ other outcome) ≤ chance event + chance other
+  :=
+    by
+    classical
+    unfold chance
+    norm_cast
+    refine (Finset.dens_le_dens fun outcome held => ?_).trans (Finset.dens_union_le _ _)
+    simpa using held
+
+/-- One of `N` events happens with at most `N` times a bound on each. -/
+theorem
+  chance_exists_le
+    {bound : ℚ}
+    (N     : ℕ)
+    (event : Fin N → Outcome → Prop)
+    (each  : ∀ index, chance (event index) ≤ bound)
+  :
+    chance (fun outcome => ∃ index, event index outcome) ≤ N * bound
+  :=
+    by
+    induction N with
+    | zero => simp [chance]
+    | succ N rest =>
+      have split := chance_or_le (event 0) fun outcome => ∃ index : Fin N, event index.succ outcome
+      have tail := rest (fun index => event index.succ) fun index => each index.succ
+      simp only [Fin.exists_fin_succ]
+      push_cast
+      linarith [each 0]
+
+/-- Relabelling the outcomes changes no chance. -/
+theorem
+  chance_equiv
+    (move  : Outcome ≃ Image)
+    (event : Image → Prop)
+  :
+    chance (fun outcome => event (move outcome)) = chance event
+  :=
+    by
+    classical
+    rw [
+      chance,
+      chance,
+      ← Finset.dens_map_equiv move,
+      Finset.map_filter,
+      Finset.map_univ_equiv
+    ]
+    simp
+
+open scoped Classical in
+/-- An event's chance is its share of the outcomes. -/
+private theorem
+  chance_mul_card
+    (event : Outcome → Prop)
+  :
+    chance event * Fintype.card Outcome = (Finset.univ.filter event).card
+  :=
+    by
+    rw [chance]
+    exact_mod_cast Finset.dens_mul_card _
+
+/-- A bound on an event's chance for each second coordinate bounds its chance over pairs. -/
+theorem
+  chance_prod_le
+    [Nonempty Image]
+    {bound : ℚ}
+    (event : Outcome × Image → Prop)
+    (each  : ∀ second, chance (fun first => event (first, second)) ≤ bound)
+  :
+    chance event ≤ bound
+  :=
+    by
+    classical
+    have positive := (NNRat.cast_nonneg _).trans (each (Classical.arbitrary Image))
+    rw [chance, Finset.nnratCast_dens]
+    refine div_le_of_le_mul₀ (Nat.cast_nonneg _) positive ?_
     calc
-      (Finset.univ.filter poly.IsRoot).card ≤ poly.roots.toFinset.card :=
-        Finset.card_le_card fun point member =>
-          Multiset.mem_toFinset.mpr ((Polynomial.mem_roots nonzero).mpr (Finset.mem_filter.mp member).2)
-      _ ≤ poly.roots.card := Multiset.toFinset_card_le _
-      _ ≤ poly.natDegree := Polynomial.card_roots' _
-
-/-- Moving the answer to this attempt to the front leaves the count unchanged. -/
-theorem
-  split_card
-    {N       : ℕ}
-    (index   : Fin N)
-    (attempt : ({other // other ≠ index} → F) → Polynomial F)
-  :
-    (Finset.univ.filter fun table : Fin N → F => (attempt fun other => table other).IsRoot (table index)).card
-      = (Finset.univ.filter fun pair : F × ({other // other ≠ index} → F) => (attempt pair.2).IsRoot pair.1).card
-  :=
-    by
-    let split := Equiv.piSplitAt index fun _ => F
-    refine Finset.card_bij (fun table _ => split table) (by simp [split]) (fun _ _ _ _ same => split.injective same) ?_
-    intro pair member
-    refine ⟨split.symm pair, ?_, split.apply_symm_apply pair⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at member ⊢
-    convert member using 2
-    · funext other
-      simp [split, other.property]
-    · simp [split]
-
-/-- For each choice of the other answers, at most `d` answers to this attempt are unlucky. -/
-theorem
-  fiber_card
-    {N       : ℕ}
-    {d       : ℕ}
-    {index   : Fin N}
-    (attempt : ({other // other ≠ index} → F) → Polynomial F)
-    (nonzero : ∀ rest, attempt rest ≠ 0)
-    (bounded : ∀ rest, (attempt rest).natDegree ≤ d)
-  :
-    (Finset.univ.filter fun pair : F × ({other // other ≠ index} → F) => (attempt pair.2).IsRoot pair.1).card
-      ≤ Fintype.card ({other // other ≠ index} → F) * d
-  :=
-    by
-    rw [Finset.card_filter, Fintype.sum_prod_type_right]
-    calc
-      _ ≤ ∑ _rest : {other // other ≠ index} → F, d :=
-        Finset.sum_le_sum fun rest _ =>
-          (Finset.card_filter (fun point => (attempt rest).IsRoot point) Finset.univ).symm.trans_le
-            ((roots_card (nonzero rest)).trans (bounded rest))
-      _ = Fintype.card ({other // other ≠ index} → F) * d := by simp
-
-/-- One attempt: the challenges on which a polynomial chosen from the other answers is unlucky. -/
-theorem
-  attempt_card
-    {N       : ℕ}
-    {d       : ℕ}
-    (index   : Fin N)
-    (attempt : ({other // other ≠ index} → F) → Polynomial F)
-    (nonzero : ∀ rest, attempt rest ≠ 0)
-    (bounded : ∀ rest, (attempt rest).natDegree ≤ d)
-  :
-    (Finset.univ.filter fun table : Fin N → F => (attempt fun other => table other).IsRoot (table index)).card
-      * Fintype.card F ≤ d * Fintype.card (Fin N → F)
-  :=
-    by
-    rw [split_card, Fintype.card_congr (Equiv.piSplitAt index fun _ => F), Fintype.card_prod]
-    calc
-      _ ≤ Fintype.card ({other // other ≠ index} → F) * d * Fintype.card F :=
-        Nat.mul_le_mul_right _ (fiber_card attempt nonzero bounded)
-      _ = d * (Fintype.card F * Fintype.card ({other // other ≠ index} → F)) := by ring
-
-/-- Grinding: `N` attempts, each unlucky with chance at most `d / |F|`, all win with chance at most `N * d / |F|`. -/
-theorem
-  grinding
-    {N       : ℕ}
-    {d       : ℕ}
-    (attempt : (index : Fin N) → ({other // other ≠ index} → F) → Polynomial F)
-    (nonzero : ∀ index rest, attempt index rest ≠ 0)
-    (bounded : ∀ index rest, (attempt index rest).natDegree ≤ d)
-  :
-    (Finset.univ.filter fun table : Fin N → F =>
-        ∃ index, (attempt index fun other => table other).IsRoot (table index)).card
-      * Fintype.card F ≤ N * d * Fintype.card (Fin N → F)
-  :=
-    by
-    let lucky := fun index : Fin N =>
-      Finset.univ.filter fun table : Fin N → F => (attempt index fun other => table other).IsRoot (table index)
-    have covered :
-        (Finset.univ.filter fun table : Fin N → F =>
-            ∃ index, (attempt index fun other => table other).IsRoot (table index))
-          ⊆ Finset.univ.biUnion lucky :=
-      fun table member => by simpa [lucky] using member
-    calc
-      _ ≤ (∑ index, (lucky index).card) * Fintype.card F :=
-        Nat.mul_le_mul_right _ ((Finset.card_le_card covered).trans Finset.card_biUnion_le)
-      _ = ∑ index, (lucky index).card * Fintype.card F := Finset.sum_mul _ _ _
-      _ ≤ ∑ _index : Fin N, d * Fintype.card (Fin N → F) :=
-        Finset.sum_le_sum fun index _ => attempt_card index (attempt index) (nonzero index) (bounded index)
-      _ = N * d * Fintype.card (Fin N → F) := by simp [mul_assoc]
+      _ = ∑ second : Image, chance (fun first => event (first, second)) * Fintype.card Outcome :=
+        by
+        simp only [chance_mul_card, Finset.card_filter]
+        rw [Fintype.sum_prod_type_right]
+        push_cast
+        rfl
+      _ ≤ ∑ _second : Image, bound * Fintype.card Outcome :=
+        Finset.sum_le_sum fun second _ => mul_le_mul_of_nonneg_right (each second) (Nat.cast_nonneg _)
+      _ = bound * Fintype.card (Outcome × Image) :=
+        by
+        simp
+        ring
