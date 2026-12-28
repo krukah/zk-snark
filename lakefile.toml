@@ -1,5 +1,7 @@
 name = "zk"
 version = "0.1.0"
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
 defaultTargets = ["Zk"]
 allowNonModules = true
 srcDir = "src"
