@@ -5,6 +5,8 @@ allowNonModules = true
 srcDir = "src"
 # Shares mccfr's packages: one Mathlib, already fetched and built.
 packagesDir = "../mccfr/.lake/packages"
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
 
 [leanOptions]
 pp.unicode.fun = true
