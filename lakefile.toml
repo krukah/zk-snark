@@ -13,8 +13,8 @@ weak.linter.mathlibStandardSet = true
 weak.linter.style.header = false
 weak.linter.style.whitespace = false
 weak.linter.style.longLine.maxLineLength = 120
-# The allowlist is tuned to mccfr's own vocabulary.
 weak.linter.allowlist = false
+weak.linter.waived = "allowlist: its vocabulary is `mccfr`'s, and a proof system needs other words"
 maxSynthPendingDepth = 3
 
 # The house-style linters (github:krukah/lint, lean/).

@@ -1,0 +1,29 @@
+name: Lean Action CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and Check
+    runs-on: ubuntu-latest
+    steps:
+      # The runner's 14 GB fill up restoring Mathlib's cache; drop the preinstalled toolchains Lean never uses.
+      - name: Free Disk Space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+      - name: Check Out
+        uses: actions/checkout@v7
+      - name: Build with Lake
+        uses: leanprover/lean-action@v1
+        with:
+          build-args: "--wfail"

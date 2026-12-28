@@ -1,4 +1,5 @@
 import Zk.Game
+import Zk.Groups.Faithful
 import Zk.Odds
 
 variable
@@ -30,17 +31,6 @@ theorem
   :=
     have apart := apart_of_breaks trusted separate nonzero based breaks
     ⟨apart, (reduce trusted separate nonzero apart breaks.1 breaks.2.1 breaks.2.2)⟩
-
-/-- The pairing sees everything, and both generators are nonzero. -/
-structure
-  Groups.Faithful
-    (groups : Groups F G H Target)
-  :
-    Prop
-  where
-    separate : ∀ hidden, (groups.setup hidden).Nondegenerate
-    nonzero  : groups.paired ≠ 0
-    based    : groups.base ≠ 0
 
 /-- The breaker opens one commit to two values under the setup of this hidden point. -/
 def

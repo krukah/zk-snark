@@ -1,6 +1,10 @@
 import Zk.Accepts
 import Zk.Algebraic
+import Zk.Blocks
+import Zk.Blocks.Trusted
 import Zk.Board
+import Zk.Board.Honest
+import Zk.Breach
 import Zk.Bundle
 import Zk.Bundle.Complete
 import Zk.Bundle.Snark
@@ -19,11 +23,14 @@ import Zk.Four
 import Zk.Game
 import Zk.Game.Advantage
 import Zk.Generic
+import Zk.Generic.Accepted
 import Zk.Generic.Extract
 import Zk.Generic.Forger
 import Zk.Generic.Sound
 import Zk.Generic.Weights
 import Zk.Grind
+import Zk.Groups
+import Zk.Groups.Faithful
 import Zk.Kzg
 import Zk.Label
 import Zk.Laws
@@ -31,6 +38,8 @@ import Zk.Odds
 import Zk.Proof
 import Zk.Prove
 import Zk.Reduce
+import Zk.Setup
+import Zk.Setup.Trusted
 import Zk.Shear
 import Zk.Simulate
 import Zk.Simulate.Count
@@ -44,3 +53,4 @@ import Zk.Simulate.View
 import Zk.Simulate.Zero
 import Zk.Snark
 import Zk.Toolkit
+import Zk.Trapdoor
